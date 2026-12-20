@@ -1,0 +1,18 @@
+# Secrets & local environment
+# ignores .env file
+.env
+# ignores : .env.local, .env.development, .env.production, or .env.secret...
+.env.*
+# negates (un-ignores) that specific template file which is : .env.example
+!.env.example
+
+
+# Hidden cache file that Windows File Explorer automatically 
+# creates inside folders to store thumbnail previews of images
+Thumbs.db
+
+# Generic name Windows uses for hidden folder-customization files
+desktop.ini
+
+# VS Code local settings
+.vscode/
