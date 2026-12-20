@@ -16,3 +16,7 @@ desktop.ini
 
 # VS Code local settings
 .vscode/
+
+# Node / Vite
+node_modules/
+dist/
