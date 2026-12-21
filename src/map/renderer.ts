@@ -1,5 +1,5 @@
-import type { AwningTheme, Building, CityMapData, GreeneryProp } from '../types';
-import { MeshBuilder, type GpuMesh, type TexKey } from './gl';
+import type { AwningTheme, Building, GreeneryProp, MapData } from '../types';
+import { MeshBuilder, type GpuMesh, type TexKey } from '../ui/gl';
 
 function wallTexFor(style: Building['wallStyle']): TexKey {
   switch (style) {
@@ -265,7 +265,7 @@ export interface MapView {
 }
 
 /** Builds ONLY the plain 3D city map geometry (no player, no physics). */
-export function createMapView(gl: WebGLRenderingContext, map: CityMapData): MapView {
+export function createMapView(gl: WebGLRenderingContext, map: MapData): MapView {
   const mb = new MeshBuilder();
   const emb = new MeshBuilder();
 

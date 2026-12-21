@@ -1,38 +1,48 @@
 import './style.css';
-import { GameEngine } from './engine/gameEngine';
-import { createMovementController } from './engine/movement';
-import { cityData } from './map/cityData';
-import { GameScene } from './ui/scene';
+import { createInitialCamera } from './camera/camera';
+import { createGameSession } from './game/session';
+import { mapData } from './map/data';
+import { createPlayerControls } from './player/controls';
+import { createInitialPlayer } from './player/physics';
+import { createHudView } from './ui/hud';
+import { createGameScene } from './ui/scene';
+
+/**
+ * Entry point: grabs DOM elements, constructs & injects all dependencies
+ * into `createGameSession(...)`, and runs the `requestAnimationFrame` loop.
+ */
 
 const canvas = document.getElementById('game-canvas') as HTMLCanvasElement;
 const hintEl = document.getElementById('controls-hint');
 
-let engine: GameEngine | null = null;
+const player = createInitialPlayer(mapData);
+const camera = createInitialCamera(player.heading);
 
-// UI layer: groups the plain 3D map and player view
-const scene = new GameScene(canvas, cityData, hintEl, {
-  onPointerLockChange(locked) {
-    engine?.setPointerLocked(locked);
-  },
+const input = createPlayerControls(canvas, (locked) => {
+  camera.pointerLocked = locked;
+});
+const hud = createHudView(hintEl);
+const renderer = createGameScene(canvas, mapData);
+
+const session = createGameSession({
+  map: mapData,
+  player,
+  camera,
+  input,
+  hud,
+  renderer,
 });
 
-// Input & movement behavior: all keys + pointer lock (hides cursor) + 360° mouse deltas
-const movement = createMovementController(canvas, () => {
-  engine?.recenterCameraBehindPlayer();
-});
+let lastTime = performance.now();
 
-// Engine layer: drives state & sends RenderFrame snapshots to the UI scene
-engine = new GameEngine(cityData, movement, {
-  onFrame(frame) {
-    scene.render(frame);
-  },
-  onReset() {
-    scene.resetPlayerEffects();
-  },
-});
+function frame(now: number): void {
+  const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+  lastTime = now;
 
-window.addEventListener('resize', () => {
-  scene.resize();
-});
+  session.update(dt);
+  session.render(dt);
 
-engine.start();
+  requestAnimationFrame(frame);
+}
+
+requestAnimationFrame(frame);

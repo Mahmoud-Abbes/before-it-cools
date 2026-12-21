@@ -9,7 +9,7 @@ import {
   mat4Translate,
   type GpuMesh,
   type Mat4,
-} from './gl';
+} from '../ui/gl';
 
 interface PuffParticle {
   x: number;

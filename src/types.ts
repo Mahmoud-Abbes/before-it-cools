@@ -1,25 +1,20 @@
-export type NodeId = string;
-export type EdgeId = string;
-
-export interface MapNode {
-  id: NodeId;
-  x: number;
-  z: number;
-}
-
-export interface MapEdge {
-  id: EdgeId;
-  from: NodeId;
-  to: NodeId;
-  baseCost: number;
-  isAlley?: boolean;
-}
+/**
+ * Plain data contracts and ports for the game.
+ * No classes or implementation details live here—only shared shapes
+ * so every module (map, player, camera, HUD, session) stays decoupled.
+ */
 
 export type WallStyle = 'terracotta' | 'cream_brick' | 'ochre_brick' | 'sage_plaster';
 export type RoofMaterial = 'terracotta' | 'slate' | 'terrace';
 export type RoofShape = 'gable' | 'hipped' | 'flat';
 export type AwningTheme = 'terracotta' | 'green' | 'amber';
 export type Facing = 'north' | 'south' | 'east' | 'west';
+
+export interface Vec3 {
+  x: number;
+  y: number;
+  z: number;
+}
 
 export interface Building {
   id: string;
@@ -69,13 +64,12 @@ export interface SidewalkRect {
   depth: number;
 }
 
-export interface CityMapData {
+/** Plain city map definition (bounds, roads, sidewalks, buildings, and props). */
+export interface MapData {
   roadCoords: number[];
   roadWidth: number;
   worldHalfSize: number;
   playableHalfSize: number;
-  nodes: MapNode[];
-  edges: MapEdge[];
   sidewalks: SidewalkRect[];
   buildings: Building[];
   speedBumps: SpeedBump[];
@@ -84,6 +78,7 @@ export interface CityMapData {
   spawn: { x: number; z: number; heading: number };
 }
 
+/** Mutable scooter & courier state updated each simulation tick. */
 export interface PlayerState {
   x: number;
   y: number;
@@ -99,6 +94,7 @@ export interface PlayerState {
   time: number;
 }
 
+/** Mutable 360° orbit camera state updated each simulation tick. */
 export interface CameraState {
   /** Free 360° orbit yaw around player (radians). 0 places camera behind -Z looking north. */
   yaw: number;
@@ -108,13 +104,14 @@ export interface CameraState {
   distance: number;
   /** Collision-safe spring-arm distance used when rendering. */
   effectiveDistance: number;
-  /** Seconds since the last mouse look input (drives GTA turn-follow). */
+  /** Seconds since the last mouse look input (drives auto-follow behind player). */
   idleLookTime: number;
-  /** World-space target pivot height. */
+  /** World-space target pivot height above the player's base. */
   targetY: number;
   pointerLocked: boolean;
 }
 
+/** Per-frame snapshot of keyboard and mouse look input. */
 export interface MovementInput {
   forward: boolean;
   backward: boolean;
@@ -122,15 +119,25 @@ export interface MovementInput {
   right: boolean;
   mouseDeltaX: number;
   mouseDeltaY: number;
+  recenterRequested: boolean;
   resetRequested: boolean;
 }
 
-export interface RenderFrame {
-  dt: number;
-  player: PlayerState;
-  camera: CameraState;
+/** Port implemented by player/controls.ts and injected into the game session. */
+export interface InputPort {
+  consumeInput(): MovementInput;
+  detach(): void;
 }
 
-export interface SceneCallbacks {
-  onPointerLockChange?: (locked: boolean) => void;
+/** Port implemented by ui/hud.ts and injected into the game session. */
+export interface HudView {
+  render(player: PlayerState, camera: CameraState): void;
+}
+
+/** Port implemented by ui/scene.ts so the session stays renderer-agnostic. */
+export interface SceneRenderer {
+  render(player: PlayerState, camera: CameraState, dt: number): void;
+  resize(): void;
+  resetEffects(): void;
+  dispose(): void;
 }

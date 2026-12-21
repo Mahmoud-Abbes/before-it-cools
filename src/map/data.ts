@@ -1,45 +1,22 @@
 import type {
   Building,
-  CityMapData,
   GreeneryProp,
   LampProp,
-  MapEdge,
-  MapNode,
+  MapData,
   SidewalkRect,
   SpeedBump,
 } from '../types';
+
+/**
+ * Plain city map data: road grid coordinates, sidewalks, buildings, speed bumps,
+ * greenery props, street lamps, and player spawn point.
+ * No rendering or simulation logic lives here.
+ */
 
 export const ROAD_COORDS = [-28, 0, 28];
 export const ROAD_WIDTH = 9.2;
 const WORLD_HALF_SIZE = 44;
 const PLAYABLE_HALF_SIZE = 36.2;
-
-const nodes: MapNode[] = [
-  { id: 'n_nw', x: -28, z: -28 },
-  { id: 'n_n', x: 0, z: -28 },
-  { id: 'n_ne', x: 28, z: -28 },
-  { id: 'n_w', x: -28, z: 0 },
-  { id: 'n_c', x: 0, z: 0 },
-  { id: 'n_e', x: 28, z: 0 },
-  { id: 'n_sw', x: -28, z: 28 },
-  { id: 'n_s', x: 0, z: 28 },
-  { id: 'n_se', x: 28, z: 28 },
-];
-
-const edges: MapEdge[] = [
-  { id: 'e_nw_n', from: 'n_nw', to: 'n_n', baseCost: 28 },
-  { id: 'e_n_ne', from: 'n_n', to: 'n_ne', baseCost: 28 },
-  { id: 'e_w_c', from: 'n_w', to: 'n_c', baseCost: 28 },
-  { id: 'e_c_e', from: 'n_c', to: 'n_e', baseCost: 28 },
-  { id: 'e_sw_s', from: 'n_sw', to: 'n_s', baseCost: 28 },
-  { id: 'e_s_se', from: 'n_s', to: 'n_se', baseCost: 28 },
-  { id: 'e_nw_w', from: 'n_nw', to: 'n_w', baseCost: 28 },
-  { id: 'e_w_sw', from: 'n_w', to: 'n_sw', baseCost: 28 },
-  { id: 'e_n_c', from: 'n_n', to: 'n_c', baseCost: 28 },
-  { id: 'e_c_s', from: 'n_c', to: 'n_s', baseCost: 28 },
-  { id: 'e_ne_e', from: 'n_ne', to: 'n_e', baseCost: 28 },
-  { id: 'e_e_se', from: 'n_e', to: 'n_se', baseCost: 28 },
-];
 
 const blockCenters = [-14, 14];
 const blockSize = 28 - ROAD_WIDTH; // 18.8
@@ -273,7 +250,7 @@ const buildings: Building[] = [
   },
 ];
 
-// Decorative outer skyline framing the neighborhood
+// Decorative outer skyline framing the neighborhood (non-colliding)
 const outerBuildings: Array<{
   x: number;
   z: number;
@@ -379,13 +356,11 @@ const lamps: LampProp[] = [
   { x: 22.4, z: -5.4 },
 ];
 
-export const cityData: CityMapData = {
+export const mapData: MapData = {
   roadCoords: ROAD_COORDS,
   roadWidth: ROAD_WIDTH,
   worldHalfSize: WORLD_HALF_SIZE,
   playableHalfSize: PLAYABLE_HALF_SIZE,
-  nodes,
-  edges,
   sidewalks,
   buildings,
   speedBumps,
@@ -394,7 +369,8 @@ export const cityData: CityMapData = {
   spawn: { x: 0, z: 18, heading: 0 },
 };
 
-export function sampleGroundHeight(x: number, z: number, map: CityMapData): number {
+/** Returns the ground elevation (0.22 on raised sidewalks, 0 on asphalt roads). */
+export function sampleGroundHeight(x: number, z: number, map: MapData): number {
   for (const sw of map.sidewalks) {
     if (
       Math.abs(x - sw.x) <= sw.width / 2 &&
