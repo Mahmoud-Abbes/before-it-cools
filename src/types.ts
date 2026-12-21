@@ -16,7 +16,9 @@ export interface MapEdge {
 }
 
 export type WallStyle = 'terracotta' | 'cream_brick' | 'ochre_brick' | 'sage_plaster';
-export type RoofStyle = 'terracotta' | 'slate' | 'warm_flat';
+export type RoofMaterial = 'terracotta' | 'slate' | 'terrace';
+export type RoofShape = 'gable' | 'hipped' | 'flat';
+export type AwningTheme = 'terracotta' | 'green' | 'amber';
 export type Facing = 'north' | 'south' | 'east' | 'west';
 
 export interface Building {
@@ -27,10 +29,14 @@ export interface Building {
   depth: number;
   height: number;
   wallStyle: WallStyle;
-  roofStyle: RoofStyle;
+  roofMaterial: RoofMaterial;
+  roofShape: RoofShape;
+  roofAxis?: 'x' | 'z';
   facing: Facing;
-  awningColor?: string;
+  awning?: AwningTheme;
   hasLanterns?: boolean;
+  hasFlowerBoxes?: boolean;
+  hasSkylight?: boolean;
   floors: number;
   solid?: boolean;
 }
@@ -41,7 +47,6 @@ export interface SpeedBump {
   z: number;
   width: number;
   depth: number;
-  /** 'x' = bars run along X (road goes north-south), 'z' = bars run along Z (road goes east-west) */
   axis: 'x' | 'z';
 }
 
@@ -64,28 +69,7 @@ export interface SidewalkRect {
   depth: number;
 }
 
-export interface ScooterState {
-  x: number;
-  z: number;
-  /** Radians. 0 faces -Z (north), +PI/2 faces -X (left), -PI/2 faces +X (right). */
-  heading: number;
-  speed: number;
-  steerAngle: number;
-  wheelSpin: number;
-  leanAngle: number;
-  pitchAngle: number;
-  bumpTimer: number;
-  time: number;
-}
-
-export interface InputState {
-  forward: boolean;
-  backward: boolean;
-  left: boolean;
-  right: boolean;
-}
-
-export interface CityMap {
+export interface CityMapData {
   roadCoords: number[];
   roadWidth: number;
   worldHalfSize: number;
@@ -98,4 +82,55 @@ export interface CityMap {
   greenery: GreeneryProp[];
   lamps: LampProp[];
   spawn: { x: number; z: number; heading: number };
+}
+
+export interface PlayerState {
+  x: number;
+  y: number;
+  z: number;
+  /** Radians. 0 faces -Z (north), +PI/2 faces -X (left), -PI/2 faces +X (right). */
+  heading: number;
+  speed: number;
+  steerAngle: number;
+  wheelSpin: number;
+  leanAngle: number;
+  pitchAngle: number;
+  bumpTimer: number;
+  time: number;
+}
+
+export interface CameraState {
+  /** Free 360° orbit yaw around player (radians). 0 places camera behind -Z looking north. */
+  yaw: number;
+  /** Vertical elevation angle (radians, clamped). */
+  pitch: number;
+  /** Desired distance from player pivot. */
+  distance: number;
+  /** Collision-safe spring-arm distance used when rendering. */
+  effectiveDistance: number;
+  /** Seconds since the last mouse look input (drives GTA turn-follow). */
+  idleLookTime: number;
+  /** World-space target pivot height. */
+  targetY: number;
+  pointerLocked: boolean;
+}
+
+export interface MovementInput {
+  forward: boolean;
+  backward: boolean;
+  left: boolean;
+  right: boolean;
+  mouseDeltaX: number;
+  mouseDeltaY: number;
+  resetRequested: boolean;
+}
+
+export interface RenderFrame {
+  dt: number;
+  player: PlayerState;
+  camera: CameraState;
+}
+
+export interface SceneCallbacks {
+  onPointerLockChange?: (locked: boolean) => void;
 }

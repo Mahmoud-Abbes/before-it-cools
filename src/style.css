@@ -17,6 +17,7 @@ body {
   display: block;
   width: 100vw;
   height: 100vh;
+  cursor: crosshair;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
 }
@@ -66,4 +67,15 @@ body {
 .sep {
   opacity: 0.55;
   margin: 0 3px;
+}
+
+.cam-status {
+  margin-top: 6px;
+  font-size: 11px;
+  color: #e8cfa0;
+  opacity: 0.9;
+}
+
+#controls-hint[data-locked='true'] .cam-status {
+  color: #b8e39d;
 }

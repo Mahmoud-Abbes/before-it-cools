@@ -1,6 +1,6 @@
 import type {
   Building,
-  CityMap,
+  CityMapData,
   GreeneryProp,
   LampProp,
   MapEdge,
@@ -11,7 +11,6 @@ import type {
 
 export const ROAD_COORDS = [-28, 0, 28];
 export const ROAD_WIDTH = 9.2;
-const HALF_ROAD = ROAD_WIDTH / 2;
 const WORLD_HALF_SIZE = 44;
 const PLAYABLE_HALF_SIZE = 36.2;
 
@@ -42,7 +41,6 @@ const edges: MapEdge[] = [
   { id: 'e_e_se', from: 'n_e', to: 'n_se', baseCost: 28 },
 ];
 
-// Four inner block sidewalks between roads [-28, 0] and [0, 28]
 const blockCenters = [-14, 14];
 const blockSize = 28 - ROAD_WIDTH; // 18.8
 
@@ -53,7 +51,6 @@ for (const bx of blockCenters) {
   }
 }
 
-// Outer perimeter sidewalks wrapping the outer roads (out to ±38)
 const outerCenter = 35.3;
 const outerThick = 5.4;
 const fullSpan = 76;
@@ -64,21 +61,23 @@ sidewalks.push(
   { x: outerCenter, z: 0, width: outerThick, depth: fullSpan - outerThick * 2 }
 );
 
-// Cozy buildings styled after the warm brick townhouse reference
 const buildings: Building[] = [
-  // NW block (-14, -14): brick café & warm townhouse
+  // NW block
   {
     id: 'b_nw_1',
     x: -17.2,
     z: -16.8,
     width: 7.4,
     depth: 7.8,
-    height: 7.2,
+    height: 7.0,
     wallStyle: 'terracotta',
-    roofStyle: 'terracotta',
+    roofMaterial: 'terracotta',
+    roofShape: 'gable',
+    roofAxis: 'z',
     facing: 'east',
-    awningColor: '#c95c3f',
+    awning: 'terracotta',
     hasLanterns: true,
+    hasFlowerBoxes: true,
     floors: 2,
     solid: true,
   },
@@ -90,9 +89,10 @@ const buildings: Building[] = [
     depth: 6.6,
     height: 5.8,
     wallStyle: 'cream_brick',
-    roofStyle: 'slate',
+    roofMaterial: 'slate',
+    roofShape: 'hipped',
     facing: 'south',
-    awningColor: '#4f7d52',
+    awning: 'green',
     hasLanterns: true,
     floors: 2,
     solid: true,
@@ -105,26 +105,32 @@ const buildings: Building[] = [
     depth: 5.2,
     height: 4.8,
     wallStyle: 'ochre_brick',
-    roofStyle: 'warm_flat',
+    roofMaterial: 'terrace',
+    roofShape: 'flat',
+    hasSkylight: true,
     facing: 'south',
     hasLanterns: true,
+    hasFlowerBoxes: true,
     floors: 1,
     solid: true,
   },
 
-  // NE block (14, -14): cozy corner bakery & apartments
+  // NE block
   {
     id: 'b_ne_1',
     x: 11.2,
     z: -11.0,
     width: 7.6,
     depth: 6.8,
-    height: 6.4,
+    height: 6.2,
     wallStyle: 'terracotta',
-    roofStyle: 'warm_flat',
+    roofMaterial: 'terrace',
+    roofShape: 'flat',
+    hasSkylight: true,
     facing: 'west',
-    awningColor: '#b85a3a',
+    awning: 'amber',
     hasLanterns: true,
+    hasFlowerBoxes: true,
     floors: 2,
     solid: true,
   },
@@ -134,9 +140,10 @@ const buildings: Building[] = [
     z: -16.8,
     width: 6.8,
     depth: 7.4,
-    height: 8.6,
+    height: 8.2,
     wallStyle: 'ochre_brick',
-    roofStyle: 'terracotta',
+    roofMaterial: 'terracotta',
+    roofShape: 'hipped',
     facing: 'east',
     hasLanterns: true,
     floors: 3,
@@ -150,26 +157,32 @@ const buildings: Building[] = [
     depth: 5.4,
     height: 5.4,
     wallStyle: 'sage_plaster',
-    roofStyle: 'slate',
+    roofMaterial: 'slate',
+    roofShape: 'gable',
+    roofAxis: 'x',
     facing: 'north',
     hasLanterns: true,
+    hasFlowerBoxes: true,
     floors: 2,
     solid: true,
   },
 
-  // SW block (-14, 14): hero neighborhood brick houses flanking the spawn view
+  // SW block (flanking spawn view)
   {
     id: 'b_sw_1',
     x: -10.8,
     z: 10.8,
     width: 7.2,
     depth: 7.0,
-    height: 6.6,
+    height: 6.4,
     wallStyle: 'terracotta',
-    roofStyle: 'terracotta',
+    roofMaterial: 'terracotta',
+    roofShape: 'gable',
+    roofAxis: 'z',
     facing: 'east',
-    awningColor: '#d17b42',
+    awning: 'amber',
     hasLanterns: true,
+    hasFlowerBoxes: true,
     floors: 2,
     solid: true,
   },
@@ -179,9 +192,11 @@ const buildings: Building[] = [
     z: 16.8,
     width: 6.8,
     depth: 7.4,
-    height: 7.8,
+    height: 7.6,
     wallStyle: 'cream_brick',
-    roofStyle: 'warm_flat',
+    roofMaterial: 'terrace',
+    roofShape: 'flat',
+    hasSkylight: true,
     facing: 'west',
     hasLanterns: true,
     floors: 2,
@@ -193,16 +208,18 @@ const buildings: Building[] = [
     z: 18.2,
     width: 6.6,
     depth: 5.4,
-    height: 5.2,
+    height: 5.0,
     wallStyle: 'ochre_brick',
-    roofStyle: 'slate',
+    roofMaterial: 'slate',
+    roofShape: 'hipped',
     facing: 'east',
     hasLanterns: true,
+    hasFlowerBoxes: true,
     floors: 1,
     solid: true,
   },
 
-  // SE block (14, 14): cozy pizzeria / burger shop & terracotta house
+  // SE block (flanking spawn view)
   {
     id: 'b_se_1',
     x: 11.0,
@@ -211,10 +228,13 @@ const buildings: Building[] = [
     depth: 7.2,
     height: 6.2,
     wallStyle: 'ochre_brick',
-    roofStyle: 'warm_flat',
+    roofMaterial: 'terrace',
+    roofShape: 'flat',
+    hasSkylight: true,
     facing: 'west',
-    awningColor: '#4c7c57',
+    awning: 'green',
     hasLanterns: true,
+    hasFlowerBoxes: true,
     floors: 2,
     solid: true,
   },
@@ -224,9 +244,11 @@ const buildings: Building[] = [
     z: 18.2,
     width: 7.0,
     depth: 5.6,
-    height: 5.6,
+    height: 5.4,
     wallStyle: 'terracotta',
-    roofStyle: 'terracotta',
+    roofMaterial: 'terracotta',
+    roofShape: 'gable',
+    roofAxis: 'x',
     facing: 'west',
     hasLanterns: true,
     floors: 2,
@@ -238,17 +260,20 @@ const buildings: Building[] = [
     z: 14.2,
     width: 6.2,
     depth: 9.2,
-    height: 8.2,
+    height: 8.0,
     wallStyle: 'sage_plaster',
-    roofStyle: 'slate',
+    roofMaterial: 'slate',
+    roofShape: 'gable',
+    roofAxis: 'z',
     facing: 'east',
     hasLanterns: true,
+    hasFlowerBoxes: true,
     floors: 3,
     solid: true,
   },
 ];
 
-// Decorative outer skyline row (beyond playable bounds so the horizon feels cozy and enclosed)
+// Decorative outer skyline framing the neighborhood
 const outerBuildings: Array<{
   x: number;
   z: number;
@@ -256,28 +281,29 @@ const outerBuildings: Array<{
   d: number;
   h: number;
   wall: Building['wallStyle'];
-  roof: Building['roofStyle'];
+  mat: Building['roofMaterial'];
+  shape: Building['roofShape'];
+  axis?: 'x' | 'z';
   facing: Building['facing'];
   floors: number;
 }> = [
-  // North side (behind -28 road)
-  { x: -34, z: -41.5, w: 10, d: 6.5, h: 8.5, wall: 'cream_brick', roof: 'terracotta', facing: 'south', floors: 3 },
-  { x: -20, z: -41.5, w: 11, d: 6.5, h: 7.0, wall: 'terracotta', roof: 'warm_flat', facing: 'south', floors: 2 },
-  { x: -7, z: -41.8, w: 9, d: 6.5, h: 9.4, wall: 'ochre_brick', roof: 'slate', facing: 'south', floors: 3 },
-  { x: 6, z: -41.5, w: 10, d: 6.5, h: 7.6, wall: 'terracotta', roof: 'terracotta', facing: 'south', floors: 2 },
-  { x: 20, z: -41.5, w: 10, d: 6.5, h: 6.4, wall: 'sage_plaster', roof: 'warm_flat', facing: 'south', floors: 2 },
-  { x: 34, z: -41.5, w: 10, d: 6.5, h: 8.2, wall: 'cream_brick', roof: 'terracotta', facing: 'south', floors: 2 },
-  // South side
-  { x: -32, z: 41.5, w: 10, d: 6.5, h: 7.4, wall: 'ochre_brick', roof: 'warm_flat', facing: 'north', floors: 2 },
-  { x: -16, z: 41.5, w: 11, d: 6.5, h: 6.8, wall: 'terracotta', roof: 'terracotta', facing: 'north', floors: 2 },
-  { x: 16, z: 41.5, w: 11, d: 6.5, h: 7.2, wall: 'cream_brick', roof: 'slate', facing: 'north', floors: 2 },
-  { x: 32, z: 41.5, w: 10, d: 6.5, h: 8.0, wall: 'sage_plaster', roof: 'warm_flat', facing: 'north', floors: 2 },
-  // West side
-  { x: -41.5, z: -18, w: 6.5, d: 11, h: 7.8, wall: 'terracotta', roof: 'terracotta', facing: 'east', floors: 2 },
-  { x: -41.5, z: 16, w: 6.5, d: 11, h: 8.4, wall: 'ochre_brick', roof: 'warm_flat', facing: 'east', floors: 3 },
-  // East side
-  { x: 41.5, z: -16, w: 6.5, d: 11, h: 7.2, wall: 'cream_brick', roof: 'slate', facing: 'west', floors: 2 },
-  { x: 41.5, z: 18, w: 6.5, d: 11, h: 8.0, wall: 'terracotta', roof: 'terracotta', facing: 'west', floors: 2 },
+  { x: -34, z: -41.5, w: 10, d: 6.5, h: 8.2, wall: 'cream_brick', mat: 'terracotta', shape: 'hipped', facing: 'south', floors: 3 },
+  { x: -20, z: -41.5, w: 11, d: 6.5, h: 6.8, wall: 'terracotta', mat: 'terrace', shape: 'flat', facing: 'south', floors: 2 },
+  { x: -7, z: -41.8, w: 9, d: 6.5, h: 8.8, wall: 'ochre_brick', mat: 'slate', shape: 'gable', axis: 'x', facing: 'south', floors: 3 },
+  { x: 6, z: -41.5, w: 10, d: 6.5, h: 7.4, wall: 'terracotta', mat: 'terracotta', shape: 'gable', axis: 'x', facing: 'south', floors: 2 },
+  { x: 20, z: -41.5, w: 10, d: 6.5, h: 6.4, wall: 'sage_plaster', mat: 'terrace', shape: 'flat', facing: 'south', floors: 2 },
+  { x: 34, z: -41.5, w: 10, d: 6.5, h: 8.0, wall: 'cream_brick', mat: 'terracotta', shape: 'hipped', facing: 'south', floors: 2 },
+
+  { x: -32, z: 41.5, w: 10, d: 6.5, h: 7.4, wall: 'ochre_brick', mat: 'terrace', shape: 'flat', facing: 'north', floors: 2 },
+  { x: -16, z: 41.5, w: 11, d: 6.5, h: 6.8, wall: 'terracotta', mat: 'terracotta', shape: 'gable', axis: 'x', facing: 'north', floors: 2 },
+  { x: 16, z: 41.5, w: 11, d: 6.5, h: 7.2, wall: 'cream_brick', mat: 'slate', shape: 'hipped', facing: 'north', floors: 2 },
+  { x: 32, z: 41.5, w: 10, d: 6.5, h: 8.0, wall: 'sage_plaster', mat: 'terrace', shape: 'flat', facing: 'north', floors: 2 },
+
+  { x: -41.5, z: -18, w: 6.5, d: 11, h: 7.6, wall: 'terracotta', mat: 'terracotta', shape: 'gable', axis: 'z', facing: 'east', floors: 2 },
+  { x: -41.5, z: 16, w: 6.5, d: 11, h: 8.2, wall: 'ochre_brick', mat: 'terrace', shape: 'flat', facing: 'east', floors: 3 },
+
+  { x: 41.5, z: -16, w: 6.5, d: 11, h: 7.2, wall: 'cream_brick', mat: 'slate', shape: 'gable', axis: 'z', facing: 'west', floors: 2 },
+  { x: 41.5, z: 18, w: 6.5, d: 11, h: 7.8, wall: 'terracotta', mat: 'terracotta', shape: 'hipped', facing: 'west', floors: 2 },
 ];
 
 outerBuildings.forEach((b, i) => {
@@ -289,23 +315,23 @@ outerBuildings.forEach((b, i) => {
     depth: b.d,
     height: b.h,
     wallStyle: b.wall,
-    roofStyle: b.roof,
+    roofMaterial: b.mat,
+    roofShape: b.shape,
+    roofAxis: b.axis,
     facing: b.facing,
     hasLanterns: i % 2 === 0,
+    hasSkylight: b.shape === 'flat' && i % 2 === 1,
     floors: b.floors,
     solid: false,
   });
 });
 
-// Two subtle retro speed bumps so the rider can feel the road surface
 const speedBumps: SpeedBump[] = [
   { id: 'sb_n', x: 0, z: -14, width: ROAD_WIDTH - 0.8, depth: 1.5, axis: 'x' },
   { id: 'sb_e', x: 14, z: 0, width: 1.5, depth: ROAD_WIDTH - 0.8, axis: 'z' },
 ];
 
-// Cozy greenery: bushes, potted plants by doorsteps, and compact pixel trees on block corners
 const greenery: GreeneryProp[] = [
-  // Corner trees (on sidewalk corners, away from road & building collisions)
   { x: -6.1, z: -6.1, kind: 'tree', scale: 1.05 },
   { x: 6.1, z: -6.1, kind: 'tree', scale: 0.95 },
   { x: -6.1, z: 6.1, kind: 'tree', scale: 1.0 },
@@ -314,13 +340,11 @@ const greenery: GreeneryProp[] = [
   { x: 21.8, z: -21.8, kind: 'tree', scale: 1.1 },
   { x: -21.8, z: 21.8, kind: 'tree', scale: 0.96 },
   { x: 21.8, z: 21.8, kind: 'tree', scale: 1.04 },
-  // Outer border trees filling gaps along the far edges
   { x: -34, z: 0, kind: 'tree', scale: 1.0 },
   { x: 34, z: 0, kind: 'tree', scale: 1.0 },
   { x: 0, z: -34, kind: 'tree', scale: 0.95 },
   { x: 0, z: 34, kind: 'tree', scale: 0.95 },
 
-  // Cozy bushes along brick walls
   { x: -6.3, z: 14.5, kind: 'bush', scale: 1.0 },
   { x: -6.3, z: 16.2, kind: 'bush', scale: 0.82 },
   { x: 6.3, z: 14.8, kind: 'bush', scale: 0.95 },
@@ -332,7 +356,6 @@ const greenery: GreeneryProp[] = [
   { x: -14.4, z: 6.3, kind: 'bush', scale: 0.9 },
   { x: 14.6, z: 6.3, kind: 'bush', scale: 0.96 },
 
-  // Potted plants near doorways (straight from the reference vibe!)
   { x: -6.4, z: 9.2, kind: 'pot', scale: 1.0 },
   { x: 6.4, z: 12.6, kind: 'pot', scale: 1.0 },
   { x: 6.4, z: -9.8, kind: 'pot', scale: 1.0 },
@@ -343,7 +366,6 @@ const greenery: GreeneryProp[] = [
   { x: 12.8, z: -21.8, kind: 'pot', scale: 1.0 },
 ];
 
-// Warm vintage street lamps on intersections
 const lamps: LampProp[] = [
   { x: -5.4, z: 5.4 },
   { x: 5.4, z: -5.4 },
@@ -357,7 +379,7 @@ const lamps: LampProp[] = [
   { x: 22.4, z: -5.4 },
 ];
 
-export const cityMap: CityMap = {
+export const cityData: CityMapData = {
   roadCoords: ROAD_COORDS,
   roadWidth: ROAD_WIDTH,
   worldHalfSize: WORLD_HALF_SIZE,
@@ -369,8 +391,17 @@ export const cityMap: CityMap = {
   speedBumps,
   greenery,
   lamps,
-  // Start facing straight north (-Z) up the central brick-lined avenue
   spawn: { x: 0, z: 18, heading: 0 },
 };
 
-export const HALF_ROAD_WIDTH = HALF_ROAD;
+export function sampleGroundHeight(x: number, z: number, map: CityMapData): number {
+  for (const sw of map.sidewalks) {
+    if (
+      Math.abs(x - sw.x) <= sw.width / 2 &&
+      Math.abs(z - sw.z) <= sw.depth / 2
+    ) {
+      return 0.22;
+    }
+  }
+  return 0;
+}

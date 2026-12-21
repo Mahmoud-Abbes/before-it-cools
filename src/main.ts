@@ -1,72 +1,38 @@
 import './style.css';
-import { startLoop } from './engine/loop';
-import { createScooterState, stepScooterPhysics } from './engine/physics';
-import { cityMap } from './map/graph';
-import { RetroCityRenderer } from './map/renderer';
-import type { InputState } from './types';
+import { GameEngine } from './engine/gameEngine';
+import { createMovementController } from './engine/movement';
+import { cityData } from './map/cityData';
+import { GameScene } from './ui/scene';
 
 const canvas = document.getElementById('game-canvas') as HTMLCanvasElement;
-const renderer = new RetroCityRenderer(canvas, cityMap);
+const hintEl = document.getElementById('controls-hint');
 
-let scooter = createScooterState(cityMap);
+let engine: GameEngine | null = null;
 
-const input: InputState = {
-  forward: false,
-  backward: false,
-  left: false,
-  right: false,
-};
-
-function setKey(code: string, pressed: boolean): boolean {
-  switch (code) {
-    case 'KeyW':
-    case 'ArrowUp':
-      input.forward = pressed;
-      return true;
-    case 'KeyS':
-    case 'ArrowDown':
-      input.backward = pressed;
-      return true;
-    case 'KeyA':
-    case 'ArrowLeft':
-      input.left = pressed;
-      return true;
-    case 'KeyD':
-    case 'ArrowRight':
-      input.right = pressed;
-      return true;
-    default:
-      return false;
-  }
-}
-
-window.addEventListener('keydown', (e) => {
-  if (e.code === 'KeyR') {
-    scooter = createScooterState(cityMap);
-    renderer.resetCamera(scooter);
-    return;
-  }
-  if (setKey(e.code, true)) {
-    e.preventDefault();
-  }
+// UI layer: groups the plain 3D map and player view
+const scene = new GameScene(canvas, cityData, hintEl, {
+  onPointerLockChange(locked) {
+    engine?.setPointerLocked(locked);
+  },
 });
 
-window.addEventListener('keyup', (e) => {
-  setKey(e.code, false);
+// Input & movement behavior: all keys + pointer lock (hides cursor) + 360° mouse deltas
+const movement = createMovementController(canvas, () => {
+  engine?.recenterCameraBehindPlayer();
 });
 
-window.addEventListener('blur', () => {
-  input.forward = false;
-  input.backward = false;
-  input.left = false;
-  input.right = false;
+// Engine layer: drives state & sends RenderFrame snapshots to the UI scene
+engine = new GameEngine(cityData, movement, {
+  onFrame(frame) {
+    scene.render(frame);
+  },
+  onReset() {
+    scene.resetPlayerEffects();
+  },
 });
 
 window.addEventListener('resize', () => {
-  renderer.resize();
+  scene.resize();
 });
 
-startLoop((dt) => {
-  stepScooterPhysics(scooter, input, cityMap, dt);
-  renderer.render(scooter, dt);
-});
+engine.start();
