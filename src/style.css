@@ -1,0 +1,112 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+body {
+  overflow: hidden;
+  font-family: system-ui, sans-serif;
+  color: #fff8ec;
+}
+
+#game-canvas {
+  display: block;
+}
+
+/* --- Loading screen --- */
+#loading {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 10px;
+  background: #2b1d2f;
+  font-size: 18px;
+}
+
+#loading img {
+  width: 220px;
+}
+
+#loading h1 {
+  font-size: 44px;
+  letter-spacing: -0.02em;
+}
+
+#loading p {
+  color: #ffd9a0;
+}
+
+/* --- Tips (bottom left) --- */
+#tips {
+  position: fixed;
+  left: 20px;
+  bottom: 20px;
+  padding: 14px 18px;
+  background: rgb(43 29 47 / 80%);
+  border-radius: 14px;
+  font-size: 14px;
+  line-height: 2;
+  pointer-events: none; /* clicks go through, to the game */
+}
+
+#tips strong {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #ffb84d;
+  letter-spacing: 0.1em;
+}
+
+#tips img {
+  width: 34px;
+}
+
+#tips kbd {
+  display: inline-block;
+  min-width: 24px;
+  margin-right: 4px;
+  padding: 0 6px;
+  background: #fff8ec;
+  color: #2b1d2f;
+  border-radius: 5px;
+  font: inherit;
+  font-weight: 700;
+  line-height: 22px;
+  text-align: center;
+}
+
+#mouse-status {
+  color: #ffd9a0;
+}
+
+/* --- Minimap (bottom right), and big map when it has the class "open" --- */
+#minimap {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  width: 210px;
+  height: 210px;
+  overflow: hidden;
+  background: #7d8a80;
+  border: 4px solid #fff8ec;
+  border-radius: 50%;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 35%);
+}
+
+#minimap.open {
+  right: 50%;
+  bottom: 50%;
+  transform: translate(50%, 50%);
+  width: min(86vw, 126vh);
+  height: auto;
+  aspect-ratio: 3 / 2;
+  border-radius: 18px;
+}
+
+#minimap canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
