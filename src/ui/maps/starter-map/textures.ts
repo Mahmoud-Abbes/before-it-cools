@@ -18,6 +18,14 @@ export interface TextureAtlas {
   boxSide: WebGLTexture;
   foliage: WebGLTexture;
   white: WebGLTexture;
+  glassBlue: WebGLTexture;
+  glassTeal: WebGLTexture;
+  glassGold: WebGLTexture;
+  marbleWall: WebGLTexture;
+  barnRed: WebGLTexture;
+  grass: WebGLTexture;
+  water: WebGLTexture;
+  dirtRoad: WebGLTexture;
 }
 
 function makeCanvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
@@ -436,6 +444,103 @@ function makeWhiteCanvas(): HTMLCanvasElement {
   return c;
 }
 
+function makeGlassCurtainCanvas(base: string, sheen: string, mullion: string): HTMLCanvasElement {
+  const size = 64;
+  const [c, ctx] = makeCanvas(size, size);
+  ctx.fillStyle = base;
+  ctx.fillRect(0, 0, size, size);
+
+  // Reflective diagonal sky sheen across glass panes
+  ctx.fillStyle = sheen;
+  for (let row = 0; row < 4; row++) {
+    for (let col = 0; col < 4; col++) {
+      if ((row + col) % 2 === 0) {
+        ctx.fillRect(col * 16 + 2, row * 16 + 2, 12, 12);
+      }
+    }
+  }
+
+  // Dark metallic curtain-wall mullions
+  ctx.fillStyle = mullion;
+  for (let i = 0; i <= 4; i++) {
+    const p = Math.min(size - 2, i * 16);
+    ctx.fillRect(p, 0, 2, size);
+    ctx.fillRect(0, p, size, 2);
+  }
+  return c;
+}
+
+function makeMarbleCanvas(): HTMLCanvasElement {
+  const size = 64;
+  const [c, ctx] = makeCanvas(size, size);
+  ctx.fillStyle = '#f3eee5';
+  ctx.fillRect(0, 0, size, size);
+  ctx.fillStyle = '#e5ded2';
+  for (let y = 0; y < size; y += 16) {
+    ctx.fillRect(0, y, size, 1);
+  }
+  for (let x = 0; x < size; x += 32) {
+    ctx.fillRect(x, 0, 1, size);
+  }
+  return c;
+}
+
+function makeBarnRedCanvas(): HTMLCanvasElement {
+  const size = 64;
+  const [c, ctx] = makeCanvas(size, size);
+  ctx.fillStyle = '#9e342b';
+  ctx.fillRect(0, 0, size, size);
+  for (let x = 0; x < size; x += 8) {
+    ctx.fillStyle = x % 16 === 0 ? '#8c2b23' : '#ab3c32';
+    ctx.fillRect(x, 0, 7, size);
+    ctx.fillStyle = '#6b1e18';
+    ctx.fillRect(x + 7, 0, 1, size);
+  }
+  return c;
+}
+
+function makeGrassCanvas(): HTMLCanvasElement {
+  const size = 64;
+  const [c, ctx] = makeCanvas(size, size);
+  const shades = ['#6ba353', '#75ad5b', '#62984b', '#7fb564'];
+  for (let y = 0; y < size; y += 4) {
+    for (let x = 0; x < size; x += 4) {
+      const r = hash2d(x, y, 91);
+      ctx.fillStyle = shades[Math.floor(r * shades.length)];
+      ctx.fillRect(x, y, 4, 4);
+    }
+  }
+  return c;
+}
+
+function makeWaterCanvas(): HTMLCanvasElement {
+  const size = 64;
+  const [c, ctx] = makeCanvas(size, size);
+  ctx.fillStyle = '#3c8fc4';
+  ctx.fillRect(0, 0, size, size);
+  ctx.fillStyle = '#58a8db';
+  for (let y = 4; y < size; y += 12) {
+    for (let x = 2; x < size; x += 16) {
+      ctx.fillRect(x + ((y / 12) % 2) * 6, y, 8, 2);
+    }
+  }
+  return c;
+}
+
+function makeDirtRoadCanvas(): HTMLCanvasElement {
+  const size = 64;
+  const [c, ctx] = makeCanvas(size, size);
+  const shades = ['#b89468', '#c29e72', '#ad885c', '#c8a67b'];
+  for (let y = 0; y < size; y += 4) {
+    for (let x = 0; x < size; x += 4) {
+      const r = hash2d(x, y, 47);
+      ctx.fillStyle = shades[Math.floor(r * shades.length)];
+      ctx.fillRect(x, y, 4, 4);
+    }
+  }
+  return c;
+}
+
 export function createTextureAtlas(gl: WebGLRenderingContext): TextureAtlas {
   return {
     asphalt: uploadTexture(gl, makeAsphaltCanvas(), true),
@@ -469,5 +574,13 @@ export function createTextureAtlas(gl: WebGLRenderingContext): TextureAtlas {
     boxSide: uploadTexture(gl, makeDeliveryBoxCanvas(), false),
     foliage: uploadTexture(gl, makeFoliageCanvas(), true),
     white: uploadTexture(gl, makeWhiteCanvas(), false),
+    glassBlue: uploadTexture(gl, makeGlassCurtainCanvas('#4f86b8', '#7fb4e3', '#233b54'), true),
+    glassTeal: uploadTexture(gl, makeGlassCurtainCanvas('#3f8f8c', '#74c2bf', '#1f4543'), true),
+    glassGold: uploadTexture(gl, makeGlassCurtainCanvas('#b58d46', '#e3bd74', '#4d3a1c'), true),
+    marbleWall: uploadTexture(gl, makeMarbleCanvas(), true),
+    barnRed: uploadTexture(gl, makeBarnRedCanvas(), true),
+    grass: uploadTexture(gl, makeGrassCanvas(), true),
+    water: uploadTexture(gl, makeWaterCanvas(), true),
+    dirtRoad: uploadTexture(gl, makeDirtRoadCanvas(), true),
   };
 }

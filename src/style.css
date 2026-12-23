@@ -22,6 +22,59 @@ body {
   image-rendering: crisp-edges;
 }
 
+#hud-root {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+#minimap-frame {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  width: 224px;
+  height: 144px;
+  background: #121212;
+  border: 2px solid #8a8a8a;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+#minimap-frame .minimap-header {
+  display: none;
+  padding: 6px 12px;
+  background: #1a1a1a;
+  border-bottom: 1px solid #444444;
+  color: #e6e6e6;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+#minimap-frame[data-expanded='true'] {
+  right: 50%;
+  bottom: 50%;
+  transform: translate(50%, 50%);
+  width: min(82vw, 760px);
+  height: min(76vh, 500px);
+  border-color: #d4d4d4;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.72);
+  pointer-events: auto;
+}
+
+#minimap-frame[data-expanded='true'] .minimap-header {
+  display: block;
+}
+
+#minimap-canvas {
+  display: block;
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+}
+
 #controls-hint {
   position: fixed;
   left: 16px;

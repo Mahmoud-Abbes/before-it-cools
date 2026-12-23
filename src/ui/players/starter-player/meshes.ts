@@ -1,4 +1,4 @@
-import type { PlayerState } from '../types';
+import type { PlayerState } from './types';
 import {
   MeshBuilder,
   mat4Identity,
@@ -9,7 +9,7 @@ import {
   mat4Translate,
   type GpuMesh,
   type Mat4,
-} from '../ui/gl';
+} from '../../maps/starter-map/gl';
 
 interface PuffParticle {
   x: number;

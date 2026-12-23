@@ -1,18 +1,16 @@
-import { computeCameraEye } from '../camera/camera';
-import { createMapView, type MapView } from '../map/renderer';
-import { createPlayerView, type PlayerView } from '../player/renderer';
-import type { CameraState, MapData, PlayerState, SceneRenderer } from '../types';
+import { mapData } from './data';
 import {
   FLOATS_PER_VERT,
   compileShader,
   mat4Identity,
-  mat4LookAt,
-  mat4Multiply,
-  mat4Perspective,
   type GpuMesh,
   type Mat4,
 } from './gl';
-import { createTextureAtlas, type TextureAtlas } from './textures';
+import { createMapView } from './meshes';
+import { createTextureAtlas } from './textures';
+
+export { mapData, mapEdges, mapNodes, sampleGroundHeight } from './data';
+export type { MapData, MapEdge, MapNode } from './types';
 
 const VERT_SRC = `
 attribute vec3 aPos;
@@ -58,32 +56,42 @@ void main() {
   vec3 sunDir = normalize(vec3(0.58, 0.78, 0.42));
   float ndl = max(dot(normalize(vNormal), sunDir), 0.0);
   float hemi = 0.5 + 0.5 * normalize(vNormal).y;
-  vec3 ambient = mix(vec3(0.46, 0.36, 0.31), vec3(0.68, 0.64, 0.58), hemi);
-  vec3 sunLight = vec3(0.64, 0.55, 0.42) * ndl;
+  vec3 ambient = mix(vec3(0.46, 0.42, 0.39), vec3(0.70, 0.72, 0.76), hemi);
+  vec3 sunLight = vec3(0.68, 0.62, 0.52) * ndl;
   vec3 lit = base * (ambient + sunLight);
 
   vec3 color = mix(lit, base * 1.15, uEmissive);
 
   float dist = length(vWorldPos.xz - uCamPos.xz);
-  float fog = smoothstep(42.0, 96.0, dist);
+  float fog = smoothstep(95.0, 215.0, dist);
   color = mix(color, uFogColor, fog);
 
   gl_FragColor = vec4(color, 1.0);
 }
 `;
 
+export type DrawMeshesFn = (meshes: GpuMesh[], model: Mat4, emissive: number) => void;
+
+export interface StarterMapRenderer {
+  gl: WebGLRenderingContext;
+  resize(): number;
+  render(
+    viewProj: Mat4,
+    fogOrigin: { x: number; y: number; z: number },
+    playerPos: { x: number; z: number },
+    dt: number,
+    drawExtra?: (drawMeshes: DrawMeshesFn) => void
+  ): void;
+}
+
 /**
- * WebGL scene renderer implementing `SceneRenderer`.
- * Sets up the shader program, procedural texture atlas, static city map meshes,
- * and player scooter meshes, then draws each frame from `(player, camera, dt)`.
+ * Sets up WebGL, builds the expanded 3D starter city + countryside map,
+ * animates estate gates when the player approaches, and drifts sky clouds.
  */
-export function createGameScene(
-  canvas: HTMLCanvasElement,
-  mapData: MapData
-): SceneRenderer {
+export function createStarterMapRenderer(canvas: HTMLCanvasElement): StarterMapRenderer {
   const gl = canvas.getContext('webgl', { antialias: false, alpha: false });
   if (!gl) {
-    throw new Error('WebGL is required to render the 3D scene.');
+    throw new Error('WebGL is required to render the 3D map.');
   }
 
   const vs = compileShader(gl, gl.VERTEX_SHADER, VERT_SRC);
@@ -113,14 +121,16 @@ export function createGameScene(
   gl.enable(gl.CULL_FACE);
   gl.cullFace(gl.BACK);
 
-  const atlas: TextureAtlas = createTextureAtlas(gl);
-  const mapView: MapView = createMapView(gl, mapData);
-  const playerView: PlayerView = createPlayerView(gl);
+  const atlas = createTextureAtlas(gl);
+  const mapView = createMapView(gl, mapData);
 
   gl.uniform1i(uTex, 0);
-  gl.uniform3f(uFogColor, 0.94, 0.85, 0.69);
+  // Cool sky blue fog matching the clear sky
+  gl.uniform3f(uFogColor, 0.55, 0.80, 0.96);
 
-  const drawMeshes = (meshes: GpuMesh[], model: Mat4, emissive: number): void => {
+  let elapsed = 0;
+
+  const drawMeshes: DrawMeshesFn = (meshes, model, emissive) => {
     gl.uniformMatrix4fv(uModel, false, model);
     gl.uniform1f(uEmissive, emissive);
 
@@ -140,59 +150,67 @@ export function createGameScene(
     }
   };
 
-  const resize = (): void => {
+  const resize = (): number => {
     const rect = canvas.getBoundingClientRect();
     const cssW = Math.max(320, rect.width || window.innerWidth);
     const cssH = Math.max(180, rect.height || window.innerHeight);
-    // Crisp retro resolution so 64x64 bricks & roof tiles stay sharp
     const targetH = 360;
-    const aspect = cssW / cssH;
-    const targetW = Math.max(320, Math.round(targetH * aspect));
+    const targetW = Math.max(320, Math.round(targetH * (cssW / cssH)));
 
     if (canvas.width !== targetW || canvas.height !== targetH) {
       canvas.width = targetW;
       canvas.height = targetH;
     }
     gl.viewport(0, 0, canvas.width, canvas.height);
+    return canvas.width / canvas.height;
   };
 
-  const onResize = () => resize();
-  window.addEventListener('resize', onResize);
-  resize();
-
   return {
+    gl,
     resize,
+    render(viewProj, fogOrigin, playerPos, dt, drawExtra) {
+      elapsed += dt;
 
-    resetEffects(): void {
-      playerView.resetEffects();
-    },
+      // Open rich estate gates smoothly when the motor rides near them
+      for (const g of mapData.gates) {
+        const dist = Math.hypot(playerPos.x - g.x, playerPos.z - g.z);
+        const targetOpen = dist < 8.5 ? 1 : 0;
+        g.openAmount += (targetOpen - g.openAmount) * (1 - Math.exp(-6.0 * dt));
+      }
 
-    render(player: PlayerState, camera: CameraState, dt: number): void {
-      const { eye, target } = computeCameraEye(camera, player);
-
-      const aspect = canvas.width / canvas.height;
-      const proj = mat4Perspective((48 * Math.PI) / 180, aspect, 0.4, 180);
-      const view = mat4LookAt(eye.x, eye.y, eye.z, target.x, target.y, target.z);
-      const viewProj = mat4Multiply(proj, view);
-
-      gl.clearColor(0.94, 0.85, 0.69, 1.0);
+      // Cool blue sky background
+      gl.clearColor(0.55, 0.80, 0.96, 1.0);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
       gl.useProgram(program);
       gl.uniformMatrix4fv(uViewProj, false, viewProj);
-      gl.uniform3f(uCamPos, eye.x, eye.y, eye.z);
+      gl.uniform3f(uCamPos, fogOrigin.x, fogOrigin.y, fogOrigin.z);
 
-      // 1. Static & emissive 3D city map
       const ident = mat4Identity();
       drawMeshes(mapView.staticMeshes, ident, 0.0);
       drawMeshes(mapView.emissiveMeshes, ident, 0.82);
 
-      // 2. Player scooter + courier + exhaust puffs
-      playerView.draw(player, dt, drawMeshes);
-    },
+      // Draw readable shop signboards using each shop's own canvas texture
+      gl.uniformMatrix4fv(uModel, false, ident);
+      gl.uniform1f(uEmissive, 0.72);
+      const stride = FLOATS_PER_VERT * 4;
+      for (const s of mapView.signMeshes) {
+        gl.bindTexture(gl.TEXTURE_2D, s.texture);
+        gl.bindBuffer(gl.ARRAY_BUFFER, s.mesh.buffer);
+        gl.enableVertexAttribArray(aPos);
+        gl.vertexAttribPointer(aPos, 3, gl.FLOAT, false, stride, 0);
+        gl.enableVertexAttribArray(aNormal);
+        gl.vertexAttribPointer(aNormal, 3, gl.FLOAT, false, stride, 12);
+        gl.enableVertexAttribArray(aUv);
+        gl.vertexAttribPointer(aUv, 2, gl.FLOAT, false, stride, 24);
+        gl.enableVertexAttribArray(aColor);
+        gl.vertexAttribPointer(aColor, 3, gl.FLOAT, false, stride, 32);
+        gl.drawArrays(gl.TRIANGLES, 0, s.mesh.vertexCount);
+      }
 
-    dispose(): void {
-      window.removeEventListener('resize', onResize);
+      mapView.drawDynamic(mapData.gates, mapData.clouds, elapsed, drawMeshes);
+
+      drawExtra?.(drawMeshes);
     },
   };
 }
