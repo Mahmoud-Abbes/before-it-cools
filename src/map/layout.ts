@@ -93,3 +93,27 @@ export function getNeighbours(tile: Tile): (Tile | undefined)[] {
     tileAt(tile.column + 1, tile.row), // east
   ];
 }
+
+/** Which way a building must turn so that its door (south side) faces the closest road. */
+export function rotationTowardsRoad(tile: Tile): number {
+  const side = getNeighbours(tile).findIndex(isRoad); // 0 north, 1 west, 2 south, 3 east
+  return side === -1 ? 0 : (side - 2) * (Math.PI / 2);
+}
+
+/** Finds all the villa tiles ('v') that touch this entrance ('V'): the center and the size of the land. */
+export function villaLandOf(entrance: Tile): { x: number; z: number; width: number; depth: number } {
+  const land = [entrance];
+  for (const tile of land) {
+    for (const next of getNeighbours(tile)) if (next?.letter === 'v' && !land.includes(next)) land.push(next);
+  }
+  const xs = land.map((tile) => tile.x);
+  const zs = land.map((tile) => tile.z);
+  const x = (Math.min(...xs) + Math.max(...xs)) / 2;
+  const z = (Math.min(...zs) + Math.max(...zs)) / 2;
+  return {
+    x,
+    z,
+    width: Math.max(...xs) - Math.min(...xs) + TILE_SIZE,
+    depth: Math.max(...zs) - Math.min(...zs) + TILE_SIZE,
+  };
+}
