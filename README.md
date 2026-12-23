@@ -54,6 +54,7 @@ The 3D city, the minimap and the road graph are all built from this text. Change
 | [villas.ts](src/map/villas.ts) | The villas: house, garden, fence and automatic gate |
 | [graph.ts](src/map/graph.ts) | The road graph (nodes and edges), ready for pathfinding |
 | [location.data.ts](src/map/location.data.ts) | **The data for the pathfinding**: nodes, edges, stores and house doors, each with a getter |
+| [pathDataTypes.ts](src/map/pathDataTypes.ts) | The types of the pathfinding: what the algorithm receives and what it gives back |
 | [models.ts](src/map/models.ts) | Loads the 3D files of `public/models` |
 | [city.ts](src/map/city.ts) | Builds the 3D city from the tiles, once, at the start |
 | [life.ts](src/map/life.ts) | What moves in the city: traffic, gates, signs, windmills, clouds |
@@ -76,6 +77,7 @@ flowchart BT
   models["map/models.ts"] --> city & life["map/life.ts"]
   roads --> life
   layout & roads & shops & villas --> locations["map/location.data.ts<br/>data for the pathfinding"]
+  roads --> pathTypes["map/pathDataTypes.ts<br/>types only"]
   city --> player & life & camera["camera.ts"]
   player --> camera & life & minimap & main["main.ts"]
   camera --> minimap & main
@@ -133,7 +135,7 @@ Keys that do only one thing are handled by the file they belong to: `M` in `mini
 - **Add a villa:** draw a rectangle of `v` in `layout.ts`, and put one `V` next to a road: this is the gate. The rectangle needs at least 2 rows and 3 columns.
 - **Add a 3D model:** put the `.glb` file in `public/models`, add its name to `MODEL_NAMES` in `models.ts`, then use `place()` in `city.ts`.
 - **Make the scooter faster:** change the constants at the top of `player.ts`.
-- **Add pathfinding:** use `getNodes()`, `getEdges()`, `getStores()` and `getHouses()` from `location.data.ts`. The cost of an edge is `initialCost`, in meters.
+- **Add pathfinding:** use `getNodes()`, `getEdges()`, `getStores()` and `getHouses()` from `location.data.ts`, and write a function of type `SimplePathFind` (see `pathDataTypes.ts`). The cost of an edge is `initialCost`, in meters.
 
 ## Why cars never drive into each other
 
