@@ -1,134 +1,112 @@
 * {
   box-sizing: border-box;
   margin: 0;
-  padding: 0;
 }
 
-html,
 body {
-  width: 100%;
-  height: 100%;
   overflow: hidden;
-  background: #efd9b0;
-  font-family: ui-monospace, 'Cascadia Mono', 'Courier New', monospace;
+  font-family: system-ui, sans-serif;
+  color: #fff8ec;
 }
 
 #game-canvas {
   display: block;
-  width: 100vw;
-  height: 100vh;
-  cursor: crosshair;
-  image-rendering: pixelated;
-  image-rendering: crisp-edges;
 }
 
-#hud-root {
+/* --- Loading screen --- */
+#loading {
   position: fixed;
   inset: 0;
-  pointer-events: none;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 10px;
+  background: #2b1d2f;
+  font-size: 18px;
 }
 
-#minimap-frame {
+#loading img {
+  width: 220px;
+}
+
+#loading h1 {
+  font-size: 44px;
+  letter-spacing: -0.02em;
+}
+
+#loading p {
+  color: #ffd9a0;
+}
+
+/* --- Tips (bottom left) --- */
+#tips {
   position: fixed;
-  right: 16px;
-  bottom: 16px;
-  width: 224px;
-  height: 144px;
-  background: #121212;
-  border: 2px solid #8a8a8a;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
-  overflow: hidden;
+  left: 20px;
+  bottom: 20px;
+  padding: 14px 18px;
+  background: rgb(43 29 47 / 80%);
+  border-radius: 14px;
+  font-size: 14px;
+  line-height: 2;
+  pointer-events: none; /* clicks go through, to the game */
+}
+
+#tips strong {
   display: flex;
-  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  color: #ffb84d;
+  letter-spacing: 0.1em;
 }
 
-#minimap-frame .minimap-header {
-  display: none;
-  padding: 6px 12px;
-  background: #1a1a1a;
-  border-bottom: 1px solid #444444;
-  color: #e6e6e6;
-  font-size: 11px;
+#tips img {
+  width: 34px;
+}
+
+#tips kbd {
+  display: inline-block;
+  min-width: 24px;
+  margin-right: 4px;
+  padding: 0 6px;
+  background: #fff8ec;
+  color: #2b1d2f;
+  border-radius: 5px;
+  font: inherit;
   font-weight: 700;
-  letter-spacing: 0.08em;
+  line-height: 22px;
+  text-align: center;
 }
 
-#minimap-frame[data-expanded='true'] {
+#mouse-status {
+  color: #ffd9a0;
+}
+
+/* --- Minimap (bottom right), and big map when it has the class "open" --- */
+#minimap {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  width: 210px;
+  height: 210px;
+  overflow: hidden;
+  background: #7d8a80;
+  border: 4px solid #fff8ec;
+  border-radius: 50%;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 35%);
+}
+
+#minimap.open {
   right: 50%;
   bottom: 50%;
   transform: translate(50%, 50%);
-  width: min(82vw, 760px);
-  height: min(76vh, 500px);
-  border-color: #d4d4d4;
-  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.72);
-  pointer-events: auto;
+  width: min(86vw, 126vh);
+  height: auto;
+  aspect-ratio: 3 / 2;
+  border-radius: 18px;
 }
 
-#minimap-frame[data-expanded='true'] .minimap-header {
-  display: block;
-}
-
-#minimap-canvas {
-  display: block;
+#minimap canvas {
   width: 100%;
-  flex: 1;
-  min-height: 0;
-}
-
-#controls-hint {
-  position: fixed;
-  left: 16px;
-  bottom: 16px;
-  padding: 10px 14px;
-  background: rgba(54, 38, 28, 0.84);
-  border: 2px solid #e7cca0;
-  box-shadow: 0 4px 0 rgba(38, 24, 16, 0.45);
-  color: #f6e7c9;
-  user-select: none;
-  pointer-events: none;
-}
-
-.hint-title {
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  color: #ffcf5c;
-  margin-bottom: 6px;
-}
-
-.hint-row {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 12px;
-}
-
-.key {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 20px;
-  height: 20px;
-  padding: 0 4px;
-  background: #e9d2ab;
-  color: #3a2619;
-  border-bottom: 2px solid #b59264;
-  font-weight: 700;
-  font-size: 11px;
-}
-
-.sep {
-  opacity: 0.55;
-  margin: 0 3px;
-}
-
-.cam-status {
-  margin-top: 6px;
-  font-size: 11px;
-  color: #e8cfa0;
-  opacity: 0.9;
-}
-
-#controls-hint[data-locked='true'] .cam-status {
-  color: #b8e39d;
+  height: 100%;
+  display: block;
 }

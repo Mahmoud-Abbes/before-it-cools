@@ -3,10 +3,27 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href="/logo.svg" />
     <title>Before It Cools</title>
   </head>
   <body>
+    <!-- The 3D game is drawn here -->
     <canvas id="game-canvas"></canvas>
+
+    <!-- HUD: the information on top of the game -->
+    <div id="tips">
+      <strong><img src="/logo.svg" alt="" /> BEFORE IT COOLS</strong>
+      <p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Ride</p>
+      <p><kbd>C</kbd> Camera back <kbd>R</kbd> Restart <kbd>M</kbd> Map</p>
+      <p id="mouse-status">Click to look around with the mouse</p>
+    </div>
+    <div id="minimap"><canvas></canvas></div>
+
+    <div id="loading">
+      <img src="/logo.svg" alt="" />
+      <h1>Before It Cools</h1>
+      <p>Warming up the pizza…</p>
+    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

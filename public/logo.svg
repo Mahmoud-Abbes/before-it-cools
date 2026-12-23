@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Before It Cools">
+  <!-- A rider helmet that is still hot: the steam flies behind it like speed lines -->
+  <defs>
+    <clipPath id="shell">
+      <path d="M152 344 C124 176 214 84 322 84 C424 84 478 156 470 250 H338 C316 262 306 274 306 294 V372 C306 394 294 406 272 406 H224 C184 406 158 382 152 344 Z"/>
+    </clipPath>
+  </defs>
+  <rect width="512" height="512" rx="116" fill="#2b1d2f"/>
+
+  <!-- Steam -->
+  <g fill="none" stroke="#ff5a36" stroke-width="30" stroke-linecap="round">
+    <path d="M152 132 C124 104 104 160 74 132"/>
+    <path d="M118 222 C92 194 70 250 40 222"/>
+    <path d="M118 312 C92 284 78 340 54 312"/>
+  </g>
+
+  <!-- Face, neck strap, then the helmet -->
+  <path d="M300 250 H452 V324 C452 376 420 406 374 406 H330 L300 380 Z" fill="#f6b88c"/>
+  <path d="M300 362 C326 412 364 420 404 408" fill="none" stroke="#8c4a26" stroke-width="20" stroke-linecap="round"/>
+  <g clip-path="url(#shell)">
+    <rect x="120" y="70" width="370" height="350" fill="#f8e2b2"/>
+    <path d="M120 420 V310 C190 366 232 300 306 300 V420 Z" fill="#e2b970"/>
+    <path d="M190 60 H262 C214 120 196 200 200 262 C202 320 214 370 236 420 H176 C150 330 128 180 190 60 Z" fill="#ff5a36"/>
+  </g>
+
+  <!-- Visor -->
+  <path d="M288 196 H486 C500 196 506 210 499 222 L480 254 C475 262 467 266 458 266 H296 C276 266 266 254 266 236 V218 C266 204 274 196 288 196 Z" fill="#8c4a26"/>
+  <path d="M296 214 H400" stroke="#c57a45" stroke-width="12" stroke-linecap="round"/>
+
+  <circle cx="402" cy="308" r="17" fill="#2b1d2f"/>
+  <path d="M376 352 Q400 372 426 350" fill="none" stroke="#2b1d2f" stroke-width="14" stroke-linecap="round"/>
+</svg>
