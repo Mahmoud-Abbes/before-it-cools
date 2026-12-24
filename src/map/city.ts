@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { scene } from '../scene';
-import { findTile, getNeighbours, isRoad, tiles, TILE_SIZE, type Tile } from './layout';
+import { findTile, getNeighbours, isRoad, rotationTowardsRoad, tiles, TILE_SIZE, villaLandOf, type Tile } from './layout';
 import { createModel } from './models';
 import { createShop } from './shop-buildings';
 import { shops, type Shop } from './shops';
@@ -75,12 +75,6 @@ function addBox(color: string, width: number, height: number, depth: number, x: 
   box.castShadow = box.receiveShadow = true;
   scene.add(box);
   return box;
-}
-
-/** Which way a building must turn so that its door (south side) faces the closest road. */
-function rotationTowardsRoad(tile: Tile): number {
-  const side = getNeighbours(tile).findIndex(isRoad); // 0 north, 1 west, 2 south, 3 east
-  return side === -1 ? 0 : (side - 2) * QUARTER_TURN;
 }
 
 // --- Roads -------------------------------------------------------------------------
@@ -228,18 +222,9 @@ function buildShop(tile: Tile, shop: Shop): void {
   if (board) hangingBoards.push(board);
 }
 
-/** Finds all the villa tiles ('v') that touch this entrance ('V'), then builds one villa on them. */
+/** Builds one villa on all the 'v' tiles that touch this entrance ('V'). */
 function buildVilla(entrance: Tile): void {
-  const land = [entrance];
-  for (const tile of land) {
-    for (const next of getNeighbours(tile)) if (next?.letter === 'v' && !land.includes(next)) land.push(next);
-  }
-  const xs = land.map((tile) => tile.x);
-  const zs = land.map((tile) => tile.z);
-  const x = (Math.min(...xs) + Math.max(...xs)) / 2;
-  const z = (Math.min(...zs) + Math.max(...zs)) / 2;
-  const width = Math.max(...xs) - Math.min(...xs) + TILE_SIZE;
-  const depth = Math.max(...zs) - Math.min(...zs) + TILE_SIZE;
+  const { x, z, width, depth } = villaLandOf(entrance);
 
   // The villa is drawn with its gate on the south side. Turn it when the road is somewhere else.
   const rotation = rotationTowardsRoad(entrance);

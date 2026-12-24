@@ -120,6 +120,8 @@ function addGate(villa: Villa, parts: THREE.Group, x: number, z: number): void {
 
 const HOUSE_WIDTH = 14;
 const HOUSE_DEPTH = 6.5;
+/** From the back of the land to the front door, in meters. */
+export const VILLA_DOOR_FROM_BACK = 2.3 + HOUSE_DEPTH;
 
 function addHouseWindow(parts: THREE.Group, x: number, y: number, z: number, width: number, height: number) {
   parts.add(
@@ -283,7 +285,7 @@ export function createVilla(width: number, depth: number, gateX: number, style: 
   );
 
   // The house, at the back of the garden.
-  const houseZ = back + 1.6 + HOUSE_DEPTH;
+  const houseZ = -depth / 2 + VILLA_DOOR_FROM_BACK;
   const house = style === 'mansion' ? createMansion() : createModernHouse();
   house.position.set(gateX, 0, houseZ);
   parts.add(house);
