@@ -2,11 +2,10 @@ import { cameraControls } from '../camera';
 import { dijkstra } from '../map/dijkstra';
 import type { MapNode } from '../map/graph';
 import { COLUMNS, isRoad, ROWS, TILE_SIZE, tiles } from '../map/layout';
-import { getEdges, getNodes } from '../map/location.data';
 import type { PathResult } from '../map/pathDataTypes';
 import { shops } from '../map/shops';
 import { player } from '../player';
-import { drawMapOverlay, findClosestNode, type Point } from './mapOverlay';
+import { allEdges, allNodes, drawMapOverlay, findClosestNode, type Point } from './mapOverlay';
 
 /**
  * THE MINIMAP
@@ -80,7 +79,7 @@ export function startPrivateRouting(playerPosition: Point, destinationPosition: 
     if (currentPosition === destination) return cancelPrivateRouting(); // arrived
 
     const { table } = dijkstra(
-      { nodes: getNodes(), edges: getEdges() },
+      { nodes: allNodes, edges: allEdges },
       { currentLocation: currentPosition.id, destinationLocation: destination.id }
     );
     if (table[destination.id].dist === Infinity) return cancelPrivateRouting(); // no road goes there

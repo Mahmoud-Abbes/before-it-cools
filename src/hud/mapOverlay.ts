@@ -1,4 +1,4 @@
-import type { MapNode } from '../map/graph';
+import type { MapEdge, MapNode } from '../map/graph';
 import { getEdges, getHouses, getNodes, getStores } from '../map/location.data';
 import type { PathResult } from '../map/pathDataTypes';
 
@@ -23,16 +23,36 @@ export interface Point {
   z: number;
 }
 
-const nodes = getNodes();
-const nodeById = new Map(nodes.map((node) => [node.id, node]));
+const stores = getStores();
+const houses = getHouses();
+const places = [...stores, ...houses];
+
+// The full graph: the roads, and also the stores and the houses.
+// Each door is a node, and its dashed line is an edge to the road node in front of it.
+export const allNodes: readonly MapNode[] = [...getNodes(), ...places];
+const nodeById = new Map(allNodes.map((node) => [node.id, node]));
+
+const doorEdges: MapEdge[] = places.map((place) => {
+  const roadNode = nodeById.get(place.nodeId)!;
+  return {
+    id: `e_${place.id}`,
+    from: place.id,
+    to: place.nodeId,
+    initialCost: Math.hypot(place.x - roadNode.x, place.z - roadNode.z),
+    currentElements: [],
+  };
+});
+export const allEdges: readonly MapEdge[] = [...getEdges(), ...doorEdges];
 
 // --- 1. The shapes ----------------------------------------------------------------------------
 // The graph and the doors never change. So we prepare each shape once, and draw it again at each frame.
 
-/** One shape with a line for each pair of points. */
-function linesBetween(pairs: { from: Point; to: Point }[]): Path2D {
+/** One shape with a line for each edge. */
+function linesOf(edges: readonly MapEdge[]): Path2D {
   const shape = new Path2D();
-  for (const { from, to } of pairs) {
+  for (const edge of edges) {
+    const from = nodeById.get(edge.from)!;
+    const to = nodeById.get(edge.to)!;
     shape.moveTo(from.x, from.z);
     shape.lineTo(to.x, to.z);
   }
@@ -49,15 +69,8 @@ function dotsOn(points: readonly Point[], radius: number): Path2D {
   return shape;
 }
 
-const stores = getStores();
-const houses = getHouses();
-
-const edgeLines = linesBetween(
-  getEdges().map((edge) => ({ from: nodeById.get(edge.from)!, to: nodeById.get(edge.to)! }))
-);
-const doorLines = linesBetween(
-  [...stores, ...houses].map((place) => ({ from: place, to: nodeById.get(place.nodeId)! }))
-);
+const edgeLines = linesOf(getEdges());
+const doorLines = linesOf(doorEdges);
 const doorDots = [
   { color: STORE_COLOR, dots: dotsOn(stores, 2) },
   { color: HOUSE_COLOR, dots: dotsOn(houses.filter((house) => house.kind === 'house'), 2) },
@@ -66,10 +79,10 @@ const doorDots = [
 
 // --- 2. The closest node ------------------------------------------------------------------------
 
-/** Looks at every node and keeps the one with the smallest distance to the point (x, z). */
+/** Looks at every node (roads, stores and houses) and keeps the one with the smallest distance to the point (x, z). */
 export function findClosestNode(x: number, z: number): MapNode {
   const distanceTo = (node: MapNode) => Math.hypot(node.x - x, node.z - z);
-  return nodes.reduce((best, node) => (distanceTo(node) < distanceTo(best) ? node : best));
+  return allNodes.reduce((best, node) => (distanceTo(node) < distanceTo(best) ? node : best));
 }
 
 // --- 3. The drawing: called once per frame by minimap.ts --------------------------------------------
