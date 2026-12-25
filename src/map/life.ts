@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { player } from '../player';
 import { scene } from '../scene';
-import { clouds, gates, hangingBoards, neonLights, villaGates, windmillFans } from './city';
+import { clouds, gates, hangingBoards, neonLights, roadHeightAt, villaGates, windmillFans } from './city';
 import { neighboursOf, nodes, type MapNode } from './graph';
 import { createModel } from './models';
 
@@ -28,6 +28,8 @@ const CAR_SPEED = 7;
 // Half of the size of a car, seen from above, and the space that the scooter needs around it.
 const CAR_HALF_WIDTH = 0.95;
 const CAR_HALF_LENGTH = 2.1;
+const CAR_HEIGHT = 0.27; // the origin of the model is above the tires
+const WHEEL_DISTANCE = 1.3; // from the middle of the car to its front or back wheels
 const SCOOTER_RADIUS = 0.45;
 const PATIENCE = 5; // seconds a car waits for the player before it pushes them gently
 const LANE_OFFSET = 1.5; // cars drive on the right side of the road
@@ -53,7 +55,7 @@ function placeAt(from: MapNode, to: MapNode): string {
 /** The point where a car arrives: next to the node, on the right side of the road. */
 function laneAt(from: MapNode, to: MapNode): THREE.Vector3 {
   const direction = new THREE.Vector3(to.x - from.x, 0, to.z - from.z).normalize();
-  return new THREE.Vector3(to.x - direction.z * LANE_OFFSET, 0.27, to.z + direction.x * LANE_OFFSET);
+  return new THREE.Vector3(to.x - direction.z * LANE_OFFSET, CAR_HEIGHT, to.z + direction.x * LANE_OFFSET);
 }
 
 const cars: Car[] = [];
@@ -94,7 +96,6 @@ function chooseNextRoad(car: Car): void {
 function collideWithPlayer(car: THREE.Object3D, dt: number): void {
   const { clamp, damp } = THREE.MathUtils;
   const { body } = player;
-  if (Math.abs(body.start.y - car.position.y) > 1.2) return; // on the bridge, above the car
 
   // Position of the player seen from the car: x = to its side, z = in front of it.
   const toCarView = car.quaternion.clone().invert();
@@ -109,7 +110,7 @@ function collideWithPlayer(car: THREE.Object3D, dt: number): void {
   const push = insideX < insideZ
     ? new THREE.Vector3(Math.sign(local.x) || 1, 0, 0)
     : new THREE.Vector3(0, 0, Math.sign(local.z) || 1);
-  push.applyQuaternion(car.quaternion);
+  push.applyQuaternion(car.quaternion).setY(0);
   body.translate(push.clone().multiplyScalar(Math.min(insideX, insideZ)));
 
   // Riding straight into the car stops the scooter. Sliding along its side does not.
@@ -132,14 +133,14 @@ function moveCar(car: Car, dt: number): void {
   const toPlayer = player.body.start.clone().sub(position);
   const ahead = toPlayer.dot(direction) - CAR_HALF_LENGTH;
   const aside = Math.abs(toPlayer.x * direction.z - toPlayer.z * direction.x);
-  const isInTheWay = ahead > 0 && ahead < 5 && aside < CAR_HALF_WIDTH + SCOOTER_RADIUS && Math.abs(toPlayer.y) < 1.2;
+  const isInTheWay = ahead > 0 && ahead < 5 && aside < CAR_HALF_WIDTH + SCOOTER_RADIUS;
 
   // The car only loses patience when the player stands still, not when they ride in front of it.
   if (!isInTheWay) car.waiting = 0;
   else if (Math.abs(player.speed) < 0.5) car.waiting += dt;
   if (isInTheWay && car.waiting < PATIENCE) return;
 
-  const distanceLeft = position.distanceTo(target);
+  const distanceLeft = Math.hypot(target.x - position.x, target.z - position.z);
   const step = (car.waiting > 0 ? CAR_SPEED / 4 : CAR_SPEED) * dt;
 
   if (distanceLeft <= step) {
@@ -149,10 +150,16 @@ function moveCar(car: Car, dt: number): void {
 
   position.lerp(target, step / distanceLeft);
 
+  // The front and the back wheels follow the road: on a bridge, the car goes up and tilts.
+  const heightAt = (distance: number) => roadHeightAt(position.x + direction.x * distance, position.z + direction.z * distance);
+  const frontHeight = heightAt(WHEEL_DISTANCE);
+  const backHeight = heightAt(-WHEEL_DISTANCE);
+  position.y = CAR_HEIGHT + (frontHeight + backHeight) / 2;
+  const tilt = Math.atan2(frontHeight - backHeight, WHEEL_DISTANCE * 2);
+
   // Turn the car smoothly in the direction it drives.
-  const goal = new THREE.Quaternion().setFromAxisAngle(
-    new THREE.Vector3(0, 1, 0),
-    Math.atan2(target.x - position.x, target.z - position.z)
+  const goal = new THREE.Quaternion().setFromEuler(
+    new THREE.Euler(-tilt, Math.atan2(target.x - position.x, target.z - position.z), 0, 'YXZ')
   );
   model.quaternion.rotateTowards(goal, 4 * dt);
 }

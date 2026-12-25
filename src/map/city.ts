@@ -173,11 +173,24 @@ function buildGate(tile: Tile): void {
   gates.push(bar);
 }
 
-/** An arched bridge: a small part of a very big cylinder. */
+const BRIDGE_LENGTH = 18;
+const BRIDGE_HEIGHT = 1.8;
+/** The bridge is a small part of a very big cylinder: this is the radius of the cylinder. */
+const BRIDGE_RADIUS = (BRIDGE_LENGTH ** 2 / 4 + BRIDGE_HEIGHT ** 2) / (2 * BRIDGE_HEIGHT);
+
+/** The height of the road at this point: 0 everywhere, and the curve of the arch on a bridge. For the cars. */
+export function roadHeightAt(x: number, z: number): number {
+  const isOnBridge = (tile: Tile) =>
+    tile.letter === '=' && Math.abs(x - tile.x) < TILE_SIZE / 2 && Math.abs(z - tile.z) < BRIDGE_LENGTH / 2;
+  const bridge = tiles.find(isOnBridge);
+  return bridge ? BRIDGE_HEIGHT - BRIDGE_RADIUS + Math.sqrt(BRIDGE_RADIUS ** 2 - (z - bridge.z) ** 2) : 0;
+}
+
+/** An arched bridge. */
 function buildBridge(tile: Tile): void {
-  const LENGTH = 18;
-  const HEIGHT = 1.8;
-  const radius = (LENGTH ** 2 / 4 + HEIGHT ** 2) / (2 * HEIGHT);
+  const LENGTH = BRIDGE_LENGTH;
+  const HEIGHT = BRIDGE_HEIGHT;
+  const radius = BRIDGE_RADIUS;
   const angle = Math.asin(LENGTH / 2 / radius);
 
   const deck = new THREE.Mesh(
