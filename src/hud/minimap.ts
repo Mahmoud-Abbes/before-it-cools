@@ -2,10 +2,12 @@ import { cameraControls } from '../camera';
 import { COLUMNS, isRoad, ROWS, TILE_SIZE, tiles } from '../map/layout';
 import { shops } from '../map/shops';
 import { player } from '../player';
+import { drawMapOverlay, selectClosestNode } from './mapOverlay';
 
 /**
  * THE MINIMAP
  * A 2D drawing of the city plan. Press M to open the big map.
+ * The road graph, the doors and the clicked point are drawn on top by mapOverlay.ts.
  */
 const frame = document.querySelector<HTMLElement>('#minimap')!;
 const canvas = frame.querySelector('canvas')!;
@@ -34,6 +36,16 @@ window.addEventListener('keydown', (event) => {
   isOpen = !isOpen;
   frame.classList.toggle('open', isOpen); // the size is changed in style.css
   if (isOpen) document.exitPointerLock(); // give the cursor back
+});
+
+/** How the last frame changed meters into pixels: position, rotation and zoom of the map. */
+let metersToPixels = new DOMMatrix();
+
+// Click on the map: do the same change backwards, from pixels to meters, then find the closest node.
+canvas.addEventListener('click', (event) => {
+  const pixel = new DOMPoint(event.offsetX * window.devicePixelRatio, event.offsetY * window.devicePixelRatio);
+  const point = metersToPixels.inverse().transformPoint(pixel);
+  selectClosestNode(point.x, point.y); // y on the canvas is z in the city
 });
 
 // The city never changes, so draw it only once on a hidden canvas (1 meter = 2 pixels).
@@ -68,10 +80,12 @@ export function updateMinimap(): void {
   pen.rotate(rotation);
   pen.scale(zoom, zoom);
   pen.translate(-center.x, -center.z);
+  metersToPixels = pen.getTransform(); // remembered for the clicks
 
   pen.drawImage(cityImage, -cityWidth / 2, -cityHeight / 2, cityWidth, cityHeight);
 
   for (const shop of shops) drawShop(shop.emoji, shop.tile.x, shop.tile.z, rotation);
+  drawMapOverlay(pen, rotation);
   drawPlayer(x, z);
 }
 

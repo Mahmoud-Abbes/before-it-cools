@@ -23,6 +23,7 @@ Then open the address shown in the terminal.
 | `C` | Camera back behind the rider |
 | `R` | Restart |
 | `M` | Open or close the big map |
+| Click on the map | Show the closest road node |
 
 ## The main idea
 
@@ -61,7 +62,8 @@ The 3D city, the minimap and the road graph are all built from this text. Change
 | [city.ts](src/map/city.ts) | Builds the 3D city from the tiles, once, at the start |
 | [life.ts](src/map/life.ts) | What moves in the city: traffic, gates, signs, windmills, clouds |
 | **src/hud/** | |
-| [minimap.ts](src/hud/minimap.ts) | The minimap and the big map (`M`) |
+| [minimap.ts](src/hud/minimap.ts) | The minimap and the big map (`M`): the city picture, the rider, and the clicks |
+| [mapOverlay.ts](src/hud/mapOverlay.ts) | **What is drawn on the maps**: nodes, edges, stores and houses, and the closest node to a click |
 | [tips.ts](src/hud/tips.ts) | The "click to look around" line |
 
 ## Who uses what
@@ -79,6 +81,8 @@ flowchart BT
   models["map/models.ts"] --> city & life["map/life.ts"]
   roads --> life
   layout & roads & shops & villas --> locations["map/location.data.ts<br/>data for the pathfinding"]
+  locations --> overlay["hud/mapOverlay.ts<br/>graph, doors, closest node"]
+  overlay --> minimap
   roads --> pathTypes["map/pathDataTypes.ts<br/>types only"]
   pathTypes & queue["map/priorityQueue.ts"] --> dijkstra["map/dijkstra.ts"]
   city --> player & life & camera["camera.ts"]
@@ -107,6 +111,7 @@ sequenceDiagram
   participant life
   participant camera
   participant minimap
+  participant mapOverlay
   participant renderer
   loop about 60 times per second
     main->>player: updatePlayer(dt)
@@ -117,6 +122,8 @@ sequenceDiagram
     Note over camera: reads player, follows them
     main->>minimap: updateMinimap()
     Note over minimap: reads player and the camera angle
+    minimap->>mapOverlay: drawMapOverlay(pen, rotation)
+    Note over mapOverlay: draws the graph, the doors and the click
     main->>renderer: render(scene, camera)
   end
 ```
