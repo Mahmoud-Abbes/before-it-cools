@@ -63,7 +63,7 @@ The 3D city, the minimap and the road graph are all built from this text. Change
 | [city.ts](src/map/city.ts) | Builds the 3D city from the tiles, once, at the start |
 | [life.ts](src/map/life.ts) | What moves in the city: traffic, gates, signs, windmills, clouds |
 | **src/hud/** | |
-| [minimap.ts](src/hud/minimap.ts) | The minimap and the big map (`M`): the city picture, the rider, and the private routing (`startPrivateRouting`, `cancelPrivateRouting`) |
+| [minimap.ts](src/hud/minimap.ts) | The minimap and the big map (`M`): the city picture, the rider, the private routing (`startPrivateRouting`, `cancelPrivateRouting`) and the external routing (`startExternalRouting`, `cancelExternalRouting`) |
 | [mapOverlay.ts](src/hud/mapOverlay.ts) | **What is drawn on the maps**: the roads, the stores and the houses, the yellow path and the waypoint. It also makes the full graph (roads + doors) and finds the closest node to a point |
 | [settings.ts](src/hud/settings.ts) | The settings (`O`): show or hide the lines and points of the maps (`hideMapDetails` in `minimap.ts`), and the tips (`hideTips` in `tips.ts`) |
 | [tips.ts](src/hud/tips.ts) | The "click to look around" line, and `hideTips` |
@@ -126,13 +126,15 @@ sequenceDiagram
     Note over camera: reads player, follows them
     main->>minimap: updateMinimap()
     Note over minimap: reads player and the camera angle
-    minimap->>mapOverlay: drawMapOverlay(pen, rotation, waypoint, pathTable, areDetailsHidden)
+    minimap->>mapOverlay: drawMapOverlay(pen, rotation, routes, areDetailsHidden)
     Note over mapOverlay: draws the graph, the doors, the path and the waypoint
     main->>renderer: render(scene, camera)
   end
 ```
 
 A click on the map starts a second loop, next to the game loop: the private routing in `minimap.ts`. At each frame, it finds the closest node to the rider and calls `dijkstra()`. The graph contains the roads and also the doors of the stores and the houses, so the path can go to a door. The yellow path is drawn from the table that Dijkstra returns. The loop stops when the rider arrives, when there is a new click, or when no road goes to the destination.
+
+The external routing does the same with a purple path, but another file starts it: `startExternalRouting(playerPosition, destination)`. It returns a promise: `true` when the rider arrives, `false` when it is cancelled or replaced before, or when no road goes there. After the arrival, the waypoint stays until `cancelExternalRouting()` or a new request. The private and the external routing can be on the map together.
 
 Keys that do only one thing are handled by the file they belong to: `M` in `minimap.ts`, `O` in `settings.ts`, `C` in `camera.ts`, `R` in `player.ts` (and `camera.ts`, which goes back behind the rider).
 

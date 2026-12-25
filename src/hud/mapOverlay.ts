@@ -7,20 +7,28 @@ import type { PathResult } from '../map/pathDataTypes';
  * What minimap.ts draws on top of the city picture, on the small map and on the big map:
  *   - the road graph: a line for each edge (the nodes are not drawn)
  *   - the doors: all the stores and the houses, each with a dashed line to its road node
- *   - the private routing: the yellow path and the waypoint
+ *   - the routes: the private one (yellow) and the external one (purple), each with its waypoint
  * All the positions come from location.data.ts, in meters.
  */
 const GRAPH_COLOR = '#2b1d2f';
 const STORE_COLOR = '#cf4a17';
 const HOUSE_COLOR = '#1f6f9f';
 const VILLA_COLOR = '#8e44ad';
-const PATH_COLOR = '#ffd400';
-const WAYPOINT_COLOR = '#e6007e';
 
 /** A position on the ground, in meters. */
 export interface Point {
   x: number;
   z: number;
+}
+
+/** One route to draw. `waypoint` and `table` (the answer of Dijkstra) are null when there is no routing. */
+export interface Route {
+  waypoint: MapNode | null;
+  table: PathResult['table'] | null;
+  pathColor: string;
+  /** In meters. A road is 10 meters wide. */
+  pathWidth: number;
+  flagColor: string;
 }
 
 const stores = getStores();
@@ -89,22 +97,21 @@ export function findClosestNode(x: number, z: number): MapNode {
 
 /**
  * The pen must already work in meters. `rotation` is the angle of the map, to keep the waypoint upright.
- * `waypoint` and `table` (the answer of Dijkstra) are null when there is no routing.
+ * `routes` are drawn in the order of the list: the last one is on top.
  * `areDetailsHidden` hides the road lines, the dashed lines and the door circles.
  */
 export function drawMapOverlay(
   pen: CanvasRenderingContext2D,
   rotation: number,
-  waypoint: MapNode | null,
-  table: PathResult['table'] | null,
+  routes: Route[],
   areDetailsHidden: boolean
 ): void {
   pen.save();
 
   if (!areDetailsHidden) drawRoadLines(pen);
-  if (waypoint && table) drawPath(pen, table, waypoint);
+  for (const route of routes) drawPath(pen, route);
   if (!areDetailsHidden) drawDoors(pen);
-  if (waypoint) drawWaypoint(pen, rotation, waypoint);
+  for (const route of routes) drawWaypoint(pen, rotation, route);
   pen.restore();
 }
 
@@ -129,10 +136,12 @@ function drawDoors(pen: CanvasRenderingContext2D): void {
   }
 }
 
-/** The yellow path. It is drawn backwards: from the destination, parent after parent, to the start. */
-function drawPath(pen: CanvasRenderingContext2D, table: PathResult['table'], destination: MapNode): void {
+/** The colored path. It is drawn backwards: from the destination, parent after parent, to the start. */
+function drawPath(pen: CanvasRenderingContext2D, { waypoint, table, pathColor, pathWidth }: Route): void {
+  if (!waypoint || !table) return;
+
   pen.beginPath();
-  let id: string | null = destination.id;
+  let id: string | null = waypoint.id;
   while (id !== null) {
     const node = nodeById.get(id)!;
     pen.lineTo(node.x, node.z);
@@ -140,16 +149,19 @@ function drawPath(pen: CanvasRenderingContext2D, table: PathResult['table'], des
   }
   pen.lineJoin = 'round';
   pen.strokeStyle = GRAPH_COLOR;
-  pen.lineWidth = 6;
-  pen.stroke(); // a dark border, to see the yellow on the light roads
-  pen.strokeStyle = PATH_COLOR;
-  pen.lineWidth = 4;
+  pen.lineWidth = pathWidth + 2;
+  pen.stroke(); // a dark border, to see the color on the light roads
+  pen.strokeStyle = pathColor;
+  pen.lineWidth = pathWidth;
   pen.stroke();
 }
 
 /** A small flag on the destination. */
-function drawWaypoint(pen: CanvasRenderingContext2D, rotation: number, node: MapNode): void {
-  pen.translate(node.x, node.z);
+function drawWaypoint(pen: CanvasRenderingContext2D, rotation: number, { waypoint, flagColor }: Route): void {
+  if (!waypoint) return;
+
+  pen.save();
+  pen.translate(waypoint.x, waypoint.z);
   pen.rotate(-rotation);
   pen.beginPath();
   pen.moveTo(0, 0);
@@ -160,9 +172,10 @@ function drawWaypoint(pen: CanvasRenderingContext2D, rotation: number, node: Map
   pen.strokeStyle = '#ffffff';
   pen.lineWidth = 3.5;
   pen.stroke(); // a white border
-  pen.strokeStyle = WAYPOINT_COLOR;
-  pen.fillStyle = WAYPOINT_COLOR;
+  pen.strokeStyle = flagColor;
+  pen.fillStyle = flagColor;
   pen.lineWidth = 1.5;
   pen.stroke();
   pen.fill();
+  pen.restore();
 }

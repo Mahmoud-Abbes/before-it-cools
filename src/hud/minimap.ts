@@ -106,6 +106,64 @@ export function cancelPrivateRouting(): void {
   pathTable = null;
 }
 
+// --- The external routing: started by another file, with a purple path ------------------------------
+
+let isCurrentlyRoutingExternally = false;
+let externalLoopId = 0;
+let externalWaypoint: MapNode | null = null;
+let externalPathTable: PathResult['table'] | null = null;
+
+/** Gives the answer (true or false) to the code that called startExternalRouting. */
+let answerExternalRouting: (hasArrived: boolean) => void = () => {};
+
+/**
+ * The same job as the private routing, but for the other files of the game. Both can be on the map together.
+ * A new external routing replaces the old one.
+ * The answer is true when the player arrives. But the routing does not stop there: the waypoint stays,
+ * and the path comes back if the player leaves, until cancelExternalRouting is called.
+ * The answer is false when it is cancelled or replaced before the arrival, or when no road goes there.
+ */
+export function startExternalRouting(playerPosition: Point, destinationPosition: Point): Promise<boolean> {
+  // Only one external routing at a time: the newest one has the priority.
+  if (isCurrentlyRoutingExternally) cancelExternalRouting();
+  isCurrentlyRoutingExternally = true;
+
+  let currentPosition = findClosestNode(playerPosition.x, playerPosition.z);
+  const destination = findClosestNode(destinationPosition.x, destinationPosition.z);
+  externalWaypoint = destination;
+
+  const loop = () => {
+    currentPosition = findClosestNode(playerPosition.x, playerPosition.z);
+    if (currentPosition === destination) answerExternalRouting(true); // arrived. Only the first answer counts
+
+    const { table } = dijkstra(
+      { nodes: allNodes, edges: allEdges },
+      { currentLocation: currentPosition.id, destinationLocation: destination.id }
+    );
+    if (table[destination.id].dist === Infinity) return cancelExternalRouting(); // no road goes there
+
+    externalPathTable = table;
+    externalLoopId = requestAnimationFrame(loop);
+  };
+
+  return new Promise((resolve) => {
+    answerExternalRouting = resolve;
+    loop();
+  });
+}
+
+/**
+ * Stops the loop, and removes the purple path and its waypoint. Can be called by any file.
+ * startExternalRouting also calls it when a new request comes.
+ */
+export function cancelExternalRouting(): void {
+  cancelAnimationFrame(externalLoopId);
+  isCurrentlyRoutingExternally = false;
+  externalWaypoint = null;
+  externalPathTable = null;
+  answerExternalRouting(false); // no effect if the player has already arrived
+}
+
 // --- The picture of the city --------------------------------------------------------------------------
 
 // The city never changes, so draw it only once on a hidden canvas (1 meter = 2 pixels).
@@ -145,7 +203,16 @@ export function updateMinimap(): void {
   pen.drawImage(cityImage, -cityWidth / 2, -cityHeight / 2, cityWidth, cityHeight);
 
   for (const shop of shops) drawShop(shop.emoji, shop.tile.x, shop.tile.z, rotation);
-  drawMapOverlay(pen, rotation, waypoint, pathTable, areDetailsHidden);
+  // The purple path is wider and under the yellow one, so we see both when they use the same road.
+  const externalRoute = {
+    waypoint: externalWaypoint,
+    table: externalPathTable,
+    pathColor: '#9b30ff',
+    pathWidth: 7,
+    flagColor: '#9b30ff',
+  };
+  const privateRoute = { waypoint, table: pathTable, pathColor: '#ffd400', pathWidth: 4, flagColor: '#e6007e' };
+  drawMapOverlay(pen, rotation, [externalRoute, privateRoute], areDetailsHidden);
   drawPlayer(x, z);
 }
 
