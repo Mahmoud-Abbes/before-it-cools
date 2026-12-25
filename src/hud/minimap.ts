@@ -51,6 +51,14 @@ canvas.addEventListener('click', (event) => {
   startPrivateRouting(player.model.position, { x: point.x, z: point.y }); // y on the canvas is z in the city
 });
 
+/** The lines and the points of the graph are hidden: only the city, the path and the waypoint stay. */
+let areDetailsHidden = false;
+
+/** Used by settings.ts. It only changes the drawing: the clicks and the routing still work. */
+export function hideMapDetails(isHidden: boolean): void {
+  areDetailsHidden = isHidden;
+}
+
 // --- The private routing: the player clicks on the map and follows the yellow path -----------------
 
 let isCurrentlyRoutingPrivately = false;
@@ -137,7 +145,7 @@ export function updateMinimap(): void {
   pen.drawImage(cityImage, -cityWidth / 2, -cityHeight / 2, cityWidth, cityHeight);
 
   for (const shop of shops) drawShop(shop.emoji, shop.tile.x, shop.tile.z, rotation);
-  drawMapOverlay(pen, rotation, waypoint, pathTable);
+  drawMapOverlay(pen, rotation, waypoint, pathTable, areDetailsHidden);
   drawPlayer(x, z);
 }
 

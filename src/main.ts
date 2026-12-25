@@ -1,4 +1,5 @@
 import './style.css';
+import './hud/settings';
 import './hud/tips';
 import { Timer } from 'three';
 import { camera, updateCamera } from './camera';

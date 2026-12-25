@@ -90,23 +90,33 @@ export function findClosestNode(x: number, z: number): MapNode {
 /**
  * The pen must already work in meters. `rotation` is the angle of the map, to keep the waypoint upright.
  * `waypoint` and `table` (the answer of Dijkstra) are null when there is no routing.
+ * `areDetailsHidden` hides the road lines, the dashed lines and the door circles.
  */
 export function drawMapOverlay(
   pen: CanvasRenderingContext2D,
   rotation: number,
   waypoint: MapNode | null,
-  table: PathResult['table'] | null
+  table: PathResult['table'] | null,
+  areDetailsHidden: boolean
 ): void {
   pen.save();
 
-  // The graph.
+  if (!areDetailsHidden) drawRoadLines(pen);
+  if (waypoint && table) drawPath(pen, table, waypoint);
+  if (!areDetailsHidden) drawDoors(pen);
+  if (waypoint) drawWaypoint(pen, rotation, waypoint);
+  pen.restore();
+}
+
+function drawRoadLines(pen: CanvasRenderingContext2D): void {
   pen.strokeStyle = GRAPH_COLOR;
   pen.lineWidth = 0.7;
   pen.stroke(edgeLines);
+}
 
-  if (waypoint && table) drawPath(pen, table, waypoint);
-
-  // The doors.
+/** The dashed lines, then the circles of the stores and the houses. */
+function drawDoors(pen: CanvasRenderingContext2D): void {
+  pen.strokeStyle = GRAPH_COLOR;
   pen.lineWidth = 0.5;
   pen.setLineDash([1.2, 1]);
   pen.stroke(doorLines);
@@ -117,9 +127,6 @@ export function drawMapOverlay(
     pen.fill(dots);
     pen.stroke(dots);
   }
-
-  if (waypoint) drawWaypoint(pen, rotation, waypoint);
-  pen.restore();
 }
 
 /** The yellow path. It is drawn backwards: from the destination, parent after parent, to the start. */
@@ -132,12 +139,12 @@ function drawPath(pen: CanvasRenderingContext2D, table: PathResult['table'], des
     id = table[id].parent; // null when we are at the start
   }
   pen.lineJoin = 'round';
+  pen.strokeStyle = GRAPH_COLOR;
   pen.lineWidth = 6;
   pen.stroke(); // a dark border, to see the yellow on the light roads
   pen.strokeStyle = PATH_COLOR;
   pen.lineWidth = 4;
   pen.stroke();
-  pen.strokeStyle = GRAPH_COLOR;
 }
 
 /** A small flag on the destination. */
@@ -150,6 +157,7 @@ function drawWaypoint(pen: CanvasRenderingContext2D, rotation: number, node: Map
   pen.lineTo(10, -12);
   pen.lineTo(0, -8);
   pen.lineJoin = 'round';
+  pen.strokeStyle = '#ffffff';
   pen.lineWidth = 3.5;
   pen.stroke(); // a white border
   pen.strokeStyle = WAYPOINT_COLOR;
