@@ -23,7 +23,7 @@ Then open the address shown in the terminal.
 | `C` | Camera back behind the rider |
 | `R` | Restart |
 | `M` | Open or close the big map |
-| Click on the map | Show the closest road node |
+| Click on the map | Show the shortest path to this point, until you arrive. A new click replaces it |
 
 ## The main idea
 
@@ -62,8 +62,8 @@ The 3D city, the minimap and the road graph are all built from this text. Change
 | [city.ts](src/map/city.ts) | Builds the 3D city from the tiles, once, at the start |
 | [life.ts](src/map/life.ts) | What moves in the city: traffic, gates, signs, windmills, clouds |
 | **src/hud/** | |
-| [minimap.ts](src/hud/minimap.ts) | The minimap and the big map (`M`): the city picture, the rider, and the clicks |
-| [mapOverlay.ts](src/hud/mapOverlay.ts) | **What is drawn on the maps**: nodes, edges, stores and houses, and the closest node to a click |
+| [minimap.ts](src/hud/minimap.ts) | The minimap and the big map (`M`): the city picture, the rider, and the private routing (`startPrivateRouting`, `cancelPrivateRouting`) |
+| [mapOverlay.ts](src/hud/mapOverlay.ts) | **What is drawn on the maps**: the roads, the stores and the houses, the yellow path and the waypoint. It also finds the closest node to a point |
 | [tips.ts](src/hud/tips.ts) | The "click to look around" line |
 
 ## Who uses what
@@ -81,10 +81,12 @@ flowchart BT
   models["map/models.ts"] --> city & life["map/life.ts"]
   roads --> life
   layout & roads & shops & villas --> locations["map/location.data.ts<br/>data for the pathfinding"]
-  locations --> overlay["hud/mapOverlay.ts<br/>graph, doors, closest node"]
+  locations --> overlay["hud/mapOverlay.ts<br/>graph, doors, path, waypoint"]
   overlay --> minimap
+  locations --> minimap
   roads --> pathTypes["map/pathDataTypes.ts<br/>types only"]
   pathTypes & queue["map/priorityQueue.ts"] --> dijkstra["map/dijkstra.ts"]
+  dijkstra --> minimap
   city --> player & life & camera["camera.ts"]
   player --> camera & life & minimap & main["main.ts"]
   camera --> minimap & main
@@ -122,11 +124,13 @@ sequenceDiagram
     Note over camera: reads player, follows them
     main->>minimap: updateMinimap()
     Note over minimap: reads player and the camera angle
-    minimap->>mapOverlay: drawMapOverlay(pen, rotation)
-    Note over mapOverlay: draws the graph, the doors and the click
+    minimap->>mapOverlay: drawMapOverlay(pen, rotation, waypoint, pathTable)
+    Note over mapOverlay: draws the graph, the doors, the path and the waypoint
     main->>renderer: render(scene, camera)
   end
 ```
+
+A click on the map starts a second loop, next to the game loop: the private routing in `minimap.ts`. At each frame, it finds the closest node to the rider and calls `dijkstra()`. The yellow path is drawn from the table that Dijkstra returns. The loop stops when the rider arrives, when there is a new click, or when no road goes to the destination.
 
 Keys that do only one thing are handled by the file they belong to: `M` in `minimap.ts`, `C` in `camera.ts`, `R` in `player.ts` (and `camera.ts`, which goes back behind the rider).
 

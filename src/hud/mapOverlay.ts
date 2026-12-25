@@ -1,22 +1,24 @@
 import type { MapNode } from '../map/graph';
 import { getEdges, getHouses, getNodes, getStores } from '../map/location.data';
+import type { PathResult } from '../map/pathDataTypes';
 
 /**
  * THE MAP OVERLAY
  * What minimap.ts draws on top of the city picture, on the small map and on the big map:
- *   - the road graph: all the nodes and the edges
+ *   - the road graph: a line for each edge (the nodes are not drawn)
  *   - the doors: all the stores and the houses, each with a dashed line to its road node
- *   - the last click, and the closest node to it
+ *   - the private routing: the yellow path and the waypoint
  * All the positions come from location.data.ts, in meters.
  */
 const GRAPH_COLOR = '#2b1d2f';
 const STORE_COLOR = '#cf4a17';
 const HOUSE_COLOR = '#1f6f9f';
 const VILLA_COLOR = '#8e44ad';
-const SELECTION_COLOR = '#e6007e';
+const PATH_COLOR = '#ffd400';
+const WAYPOINT_COLOR = '#e6007e';
 
 /** A position on the ground, in meters. */
-interface Point {
+export interface Point {
   x: number;
   z: number;
 }
@@ -56,17 +58,13 @@ const edgeLines = linesBetween(
 const doorLines = linesBetween(
   [...stores, ...houses].map((place) => ({ from: place, to: nodeById.get(place.nodeId)! }))
 );
-const nodeDots = dotsOn(nodes, 1.5);
 const doorDots = [
   { color: STORE_COLOR, dots: dotsOn(stores, 2) },
   { color: HOUSE_COLOR, dots: dotsOn(houses.filter((house) => house.kind === 'house'), 2) },
   { color: VILLA_COLOR, dots: dotsOn(houses.filter((house) => house.kind === 'villa'), 2) },
 ];
 
-// --- 2. The click -------------------------------------------------------------------------------
-
-/** The last click on the map and the closest node to it. null before the first click. */
-let selection: { click: Point; node: MapNode } | null = null;
+// --- 2. The closest node ------------------------------------------------------------------------
 
 /** Looks at every node and keeps the one with the smallest distance to the point (x, z). */
 export function findClosestNode(x: number, z: number): MapNode {
@@ -74,23 +72,26 @@ export function findClosestNode(x: number, z: number): MapNode {
   return nodes.reduce((best, node) => (distanceTo(node) < distanceTo(best) ? node : best));
 }
 
-/** Called by minimap.ts when the player clicks on the map. x and z are in meters. */
-export function selectClosestNode(x: number, z: number): void {
-  selection = { click: { x, z }, node: findClosestNode(x, z) };
-}
-
 // --- 3. The drawing: called once per frame by minimap.ts --------------------------------------------
 
-/** The pen must already work in meters. `rotation` is the angle of the map, to keep the text upright. */
-export function drawMapOverlay(pen: CanvasRenderingContext2D, rotation: number): void {
+/**
+ * The pen must already work in meters. `rotation` is the angle of the map, to keep the waypoint upright.
+ * `waypoint` and `table` (the answer of Dijkstra) are null when there is no routing.
+ */
+export function drawMapOverlay(
+  pen: CanvasRenderingContext2D,
+  rotation: number,
+  waypoint: MapNode | null,
+  table: PathResult['table'] | null
+): void {
   pen.save();
 
   // The graph.
   pen.strokeStyle = GRAPH_COLOR;
-  pen.fillStyle = GRAPH_COLOR;
   pen.lineWidth = 0.7;
   pen.stroke(edgeLines);
-  pen.fill(nodeDots);
+
+  if (waypoint && table) drawPath(pen, table, waypoint);
 
   // The doors.
   pen.lineWidth = 0.5;
@@ -104,30 +105,43 @@ export function drawMapOverlay(pen: CanvasRenderingContext2D, rotation: number):
     pen.stroke(dots);
   }
 
-  if (selection) drawSelection(pen, rotation, selection.click, selection.node);
+  if (waypoint) drawWaypoint(pen, rotation, waypoint);
   pen.restore();
 }
 
-/** A small disc on the click, a line to the closest node, a ring around this node, and its id. */
-function drawSelection(pen: CanvasRenderingContext2D, rotation: number, click: Point, node: MapNode): void {
-  pen.strokeStyle = SELECTION_COLOR;
-  pen.fillStyle = SELECTION_COLOR;
-  pen.lineWidth = 1;
-  pen.stroke(linesBetween([{ from: click, to: node }]));
-  pen.fill(dotsOn([click], 1.3));
-  pen.lineWidth = 1.4;
-  pen.stroke(dotsOn([node], 3.5));
+/** The yellow path. It is drawn backwards: from the destination, parent after parent, to the start. */
+function drawPath(pen: CanvasRenderingContext2D, table: PathResult['table'], destination: MapNode): void {
+  pen.beginPath();
+  let id: string | null = destination.id;
+  while (id !== null) {
+    const node = nodeById.get(id)!;
+    pen.lineTo(node.x, node.z);
+    id = table[id].parent; // null when we are at the start
+  }
+  pen.lineJoin = 'round';
+  pen.lineWidth = 6;
+  pen.stroke(); // a dark border, to see the yellow on the light roads
+  pen.strokeStyle = PATH_COLOR;
+  pen.lineWidth = 4;
+  pen.stroke();
+  pen.strokeStyle = GRAPH_COLOR;
+}
 
-  // The id goes on the other side of the node, so it never hides the line.
-  const clickIsAbove = (click.x - node.x) * Math.sin(rotation) + (click.z - node.z) * Math.cos(rotation) < 0;
-  const textHeight = clickIsAbove ? 11 : -6;
+/** A small flag on the destination. */
+function drawWaypoint(pen: CanvasRenderingContext2D, rotation: number, node: MapNode): void {
   pen.translate(node.x, node.z);
   pen.rotate(-rotation);
-  pen.font = 'bold 8px sans-serif';
-  pen.textAlign = 'center';
-  pen.lineWidth = 2.5;
+  pen.beginPath();
+  pen.moveTo(0, 0);
+  pen.lineTo(0, -16);
+  pen.lineTo(10, -12);
+  pen.lineTo(0, -8);
   pen.lineJoin = 'round';
-  pen.strokeStyle = '#ffffff';
-  pen.strokeText(node.id, 0, textHeight); // a white border, to read the text on any color
-  pen.fillText(node.id, 0, textHeight);
+  pen.lineWidth = 3.5;
+  pen.stroke(); // a white border
+  pen.strokeStyle = WAYPOINT_COLOR;
+  pen.fillStyle = WAYPOINT_COLOR;
+  pen.lineWidth = 1.5;
+  pen.stroke();
+  pen.fill();
 }

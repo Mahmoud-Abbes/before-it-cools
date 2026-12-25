@@ -1,13 +1,17 @@
 import { cameraControls } from '../camera';
+import { dijkstra } from '../map/dijkstra';
+import type { MapNode } from '../map/graph';
 import { COLUMNS, isRoad, ROWS, TILE_SIZE, tiles } from '../map/layout';
+import { getEdges, getNodes } from '../map/location.data';
+import type { PathResult } from '../map/pathDataTypes';
 import { shops } from '../map/shops';
 import { player } from '../player';
-import { drawMapOverlay, selectClosestNode } from './mapOverlay';
+import { drawMapOverlay, findClosestNode, type Point } from './mapOverlay';
 
 /**
  * THE MINIMAP
  * A 2D drawing of the city plan. Press M to open the big map.
- * The road graph, the doors and the clicked point are drawn on top by mapOverlay.ts.
+ * The road graph, the doors and the private routing are drawn on top by mapOverlay.ts.
  */
 const frame = document.querySelector<HTMLElement>('#minimap')!;
 const canvas = frame.querySelector('canvas')!;
@@ -41,12 +45,61 @@ window.addEventListener('keydown', (event) => {
 /** How the last frame changed meters into pixels: position, rotation and zoom of the map. */
 let metersToPixels = new DOMMatrix();
 
-// Click on the map: do the same change backwards, from pixels to meters, then find the closest node.
+// Click on the map: do the same change backwards, from pixels to meters, then start a routing to this point.
 canvas.addEventListener('click', (event) => {
   const pixel = new DOMPoint(event.offsetX * window.devicePixelRatio, event.offsetY * window.devicePixelRatio);
   const point = metersToPixels.inverse().transformPoint(pixel);
-  selectClosestNode(point.x, point.y); // y on the canvas is z in the city
+  startPrivateRouting(player.model.position, { x: point.x, z: point.y }); // y on the canvas is z in the city
 });
+
+// --- The private routing: the player clicks on the map and follows the yellow path -----------------
+
+let isCurrentlyRoutingPrivately = false;
+/** The number that the browser gives to the next turn of the loop. We need it to stop the loop. */
+let loopId = 0;
+
+// What is on the map now. null when there is no routing.
+let waypoint: MapNode | null = null;
+let pathTable: PathResult['table'] | null = null;
+
+/**
+ * Shows the shortest path from the player to a point of the map, until the player arrives.
+ * `playerPosition` is the position object of the player, not a copy, so it always has the live position.
+ */
+export function startPrivateRouting(playerPosition: Point, destinationPosition: Point): void {
+  // Only one private routing at a time.
+  if (isCurrentlyRoutingPrivately) cancelPrivateRouting();
+  isCurrentlyRoutingPrivately = true;
+
+  let currentPosition = findClosestNode(playerPosition.x, playerPosition.z);
+  const destination = findClosestNode(destinationPosition.x, destinationPosition.z);
+  waypoint = destination;
+
+  const loop = () => {
+    currentPosition = findClosestNode(playerPosition.x, playerPosition.z);
+    if (currentPosition === destination) return cancelPrivateRouting(); // arrived
+
+    const { table } = dijkstra(
+      { nodes: getNodes(), edges: getEdges() },
+      { currentLocation: currentPosition.id, destinationLocation: destination.id }
+    );
+    if (table[destination.id].dist === Infinity) return cancelPrivateRouting(); // no road goes there
+
+    pathTable = table; // drawn by updateMinimap
+    loopId = requestAnimationFrame(loop); // next turn at the next frame, so the game does not freeze
+  };
+  loop();
+}
+
+/** Stops the loop, and removes the yellow path and the waypoint. */
+export function cancelPrivateRouting(): void {
+  cancelAnimationFrame(loopId);
+  isCurrentlyRoutingPrivately = false;
+  waypoint = null;
+  pathTable = null;
+}
+
+// --- The picture of the city --------------------------------------------------------------------------
 
 // The city never changes, so draw it only once on a hidden canvas (1 meter = 2 pixels).
 const cityWidth = COLUMNS * TILE_SIZE;
@@ -85,7 +138,7 @@ export function updateMinimap(): void {
   pen.drawImage(cityImage, -cityWidth / 2, -cityHeight / 2, cityWidth, cityHeight);
 
   for (const shop of shops) drawShop(shop.emoji, shop.tile.x, shop.tile.z, rotation);
-  drawMapOverlay(pen, rotation);
+  drawMapOverlay(pen, rotation, waypoint, pathTable);
   drawPlayer(x, z);
 }
 
