@@ -17,8 +17,12 @@
       <p><kbd>C</kbd> Camera back <kbd>R</kbd> Restart <kbd>M</kbd> Map</p>
       <p id="mouse-status">Click to look around with the mouse</p>
     </div>
+    <div id="delivery-stats" hidden></div>
     <div id="minimap"><canvas></canvas></div>
-    <button id="settings-button">⚙️ Settings <kbd>O</kbd></button>
+    <div id="top-right">
+      <div id="points">Points: <strong id="points-value">0</strong></div>
+      <button id="settings-button">⚙️ Settings <kbd>O</kbd></button>
+    </div>
     <div id="settings" hidden>
       <h2>Settings</h2>
       <label><input id="show-map-details" type="checkbox" checked /> Show the lines and points on the map</label>

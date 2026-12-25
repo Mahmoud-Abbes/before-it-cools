@@ -173,11 +173,24 @@ function buildGate(tile: Tile): void {
   gates.push(bar);
 }
 
-/** An arched bridge: a small part of a very big cylinder. */
+const BRIDGE_LENGTH = 18;
+const BRIDGE_HEIGHT = 1.8;
+/** The bridge is a small part of a very big cylinder: this is the radius of the cylinder. */
+const BRIDGE_RADIUS = (BRIDGE_LENGTH ** 2 / 4 + BRIDGE_HEIGHT ** 2) / (2 * BRIDGE_HEIGHT);
+
+/** The height of the road at this point: 0 everywhere, and the curve of the arch on a bridge. For the cars. */
+export function roadHeightAt(x: number, z: number): number {
+  const isOnBridge = (tile: Tile) =>
+    tile.letter === '=' && Math.abs(x - tile.x) < TILE_SIZE / 2 && Math.abs(z - tile.z) < BRIDGE_LENGTH / 2;
+  const bridge = tiles.find(isOnBridge);
+  return bridge ? BRIDGE_HEIGHT - BRIDGE_RADIUS + Math.sqrt(BRIDGE_RADIUS ** 2 - (z - bridge.z) ** 2) : 0;
+}
+
+/** An arched bridge. */
 function buildBridge(tile: Tile): void {
-  const LENGTH = 18;
-  const HEIGHT = 1.8;
-  const radius = (LENGTH ** 2 / 4 + HEIGHT ** 2) / (2 * HEIGHT);
+  const LENGTH = BRIDGE_LENGTH;
+  const HEIGHT = BRIDGE_HEIGHT;
+  const radius = BRIDGE_RADIUS;
   const angle = Math.asin(LENGTH / 2 / radius);
 
   const deck = new THREE.Mesh(
@@ -255,6 +268,32 @@ function buildWindmill(tile: Tile): void {
   addSolid(tile.x, tile.z, 5, 12, 5);
 }
 
+/**
+ * A mountain is wider than its tile. It can cover the other mountains, but not the roads and the houses:
+ * so we push it away from them, until its side is on the border of the tile.
+ */
+function buildMountain(tile: Tile): void {
+  const { x, z } = tile;
+  const mountain = place(pickRandom(['mountain_A', 'mountain_B', 'mountain_C']), 6 + random() * 5, x, z, random() * 6);
+  addSolid(x, z, TILE_SIZE, 20, TILE_SIZE);
+
+  // True when one of the 3 tiles on this side is not a mountain. (Outside of the city, there is only grass.)
+  const mustStayFree = (stepX: number, stepZ: number) =>
+    [-1, 0, 1].some((i) => {
+      const column = tile.column + (stepX || i);
+      const row = tile.row + (stepZ || i);
+      const next = tiles.find((t) => t.column === column && t.row === row);
+      return next !== undefined && next.letter !== 'm';
+    });
+
+  const { min, max } = new THREE.Box3().setFromObject(mountain, true);
+  const half = TILE_SIZE / 2;
+  if (mustStayFree(1, 0)) mountain.position.x -= Math.max(0, max.x - (x + half)); // east
+  if (mustStayFree(-1, 0)) mountain.position.x += Math.max(0, x - half - min.x); // west
+  if (mustStayFree(0, 1)) mountain.position.z -= Math.max(0, max.z - (z + half)); // south
+  if (mustStayFree(0, -1)) mountain.position.z += Math.max(0, z - half - min.z); // north
+}
+
 /** Puts a tree somewhere in the tile. */
 function plantTree(tile: Tile): void {
   const x = tile.x + (random() - 0.5) * 6;
@@ -291,8 +330,7 @@ for (const tile of tiles) {
     place(pickRandom(['forest_A', 'forest_B']), 5, x, z, random() * 6);
     addSolid(x, z, 7.5, 4, 7.5);
   } else if (letter === 'm') {
-    place(pickRandom(['mountain_A', 'mountain_B', 'mountain_C']), 6 + random() * 5, x, z, random() * 6);
-    addSolid(x, z, TILE_SIZE, 20, TILE_SIZE);
+    buildMountain(tile);
   } else if (letter === 'o') {
     place('fountain', TILE_SIZE, x, z).position.y = -0.5;
     addSolid(x, z, 4.5, 3, 4.5);

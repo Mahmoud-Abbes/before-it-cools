@@ -82,12 +82,45 @@ body {
   color: #ffd9a0;
 }
 
-/* --- Settings: the button (top right) and the panel (center) --- */
-#settings-button {
+/* --- What to do now (top left) --- */
+#delivery-stats {
+  position: fixed;
+  z-index: 2; /* above the big map and the panel */
+  top: 20px;
+  left: 20px;
+  padding: 10px 18px;
+  background: #cf4a17;
+  border: 3px solid #fff8ec;
+  border-radius: 14px;
+  font-size: 18px;
+  font-weight: 700;
+  pointer-events: none; /* clicks go through, to the game */
+}
+
+/* --- Top right: the points, then the settings button --- */
+#top-right {
   position: fixed;
   z-index: 2; /* above the big map and the panel */
   top: 20px;
   right: 20px;
+  display: flex;
+  gap: 10px;
+}
+
+#points {
+  padding: 8px 14px;
+  background: rgb(43 29 47 / 80%);
+  border-radius: 14px;
+  font-size: 18px;
+  font-variant-numeric: tabular-nums; /* all digits have the same width, so the box does not shake */
+}
+
+#points strong {
+  color: #ffb84d;
+}
+
+/* --- Settings: the button and the panel (center) --- */
+#settings-button {
   padding: 8px 14px;
   background: rgb(43 29 47 / 80%);
   color: inherit;
