@@ -177,13 +177,15 @@ function buildDiner({ wall, trim, awning }: ShopLook): Building {
   const layer = (look: string | THREE.Material, y: number, height: number, extra: number) => {
     const r = 1.2;
     const w = W / 2 + extra;
+    // `extra` also counts in front. Two layers on exactly the same plane would flicker.
+    const front = FRONT + extra;
     const outline = new THREE.Shape();
-    outline.moveTo(-w, FRONT);
+    outline.moveTo(-w, front);
     outline.lineTo(-w, -FRONT - extra + r);
     outline.quadraticCurveTo(-w, -FRONT - extra, -w + r, -FRONT - extra);
     outline.lineTo(w - r, -FRONT - extra);
     outline.quadraticCurveTo(w, -FRONT - extra, w, -FRONT - extra + r);
-    outline.lineTo(w, FRONT);
+    outline.lineTo(w, front);
     outline.closePath();
     const geometry = new THREE.ExtrudeGeometry(outline, { depth: height, bevelEnabled: false, curveSegments: 8 });
     geometry.rotateX(Math.PI / 2); // the drawing is flat on the ground, with its front at +z
@@ -244,7 +246,7 @@ function buildJapanese({ wall, trim, awning, icon }: ShopLook): Building {
     for (let i = 0; i <= 3; i++) parts.add(box(trim, [2.5, 0.07, 0.14], [x, 0.95 + i * 0.57, FRONT]));
   }
   // Sliding door, and the short curtain (noren) made of 4 pieces.
-  parts.add(box(trim, [2.4, 2.5, 0.1], [0, 1.4, FRONT]), box(GLASS, [2, 1.6, 0.14], [0, 1.5, FRONT]), box(trim, [0.12, 2.5, 0.18], [0, 1.4, FRONT]));
+  parts.add(box(trim, [2.4, 2.5, 0.12], [0, 1.4, FRONT]), box(GLASS, [2, 1.6, 0.14], [0, 1.5, FRONT]), box(trim, [0.12, 2.5, 0.18], [0, 1.4, FRONT]));
   for (let i = 0; i < 4; i++) parts.add(box(awning[0], [0.56, 0.85, 0.05], [-0.9 + i * 0.6, 2.4, FRONT + 0.3]));
   parts.add(rod(trim, [-1.3, 2.85, FRONT + 0.3], [1.3, 2.85, FRONT + 0.3], 0.04));
 
