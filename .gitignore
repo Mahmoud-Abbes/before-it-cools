@@ -20,3 +20,5 @@ desktop.ini
 # Node / Vite
 node_modules/
 dist/
+
+docs/

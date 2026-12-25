@@ -4,7 +4,7 @@
 
 A small 3D delivery game in the browser. You ride a scooter through a city, between shops, houses and the countryside.
 
-![The game](docs/screenshot.jpg)
+![The game](public/screenshot.jpg)
 
 ## Start the game
 
@@ -147,5 +147,3 @@ The road is cut in places, and there is never more than one car in a place. Befo
 ## Credits
 
 The rider, the scooter, the shops, the signs, the villas and the logo are made in this project. The other 3D models are free (CC0): [KayKit City Builder Bits](https://github.com/KayKit-Game-Assets/KayKit-City-Builder-Bits-1.0) and [Medieval Hexagon Pack](https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0) by Kay Lousberg, and models from the [Starter Kits](https://github.com/KenneyNL) by Kenney.
-
-The slides in [docs/architecture.pptx](docs/architecture.pptx) explain the same architecture with more pictures.
