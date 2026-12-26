@@ -73,7 +73,7 @@ export const shops: Shop[] = [
   },
   {
     id: 'shop_espresso_corner',
-    name: 'Soleil Espresso Bar',
+    name: 'Soleil Coffee',
     shortName: 'Soleil',
     emoji: '☕',
     tile: findTile('C'),

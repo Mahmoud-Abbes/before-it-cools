@@ -98,6 +98,10 @@ body {
   pointer-events: none; /* clicks go through, to the game */
 }
 
+#delivery-stats.waiting {
+  background: #9b30ff; /* same purple as the path of the deliveries */
+}
+
 /* --- Top right: the points, then the settings button --- */
 #top-right {
   position: fixed;

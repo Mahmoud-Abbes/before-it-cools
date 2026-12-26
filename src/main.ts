@@ -7,7 +7,7 @@ import { throwConfetti, updateConfetti } from './deliveries/confetti';
 import { createDelivery } from './deliveries/createDelivery';
 import type { DeliveryState } from './deliveries/deliveryTypes';
 import { meetPersonAt, updateMeetingPoint } from './deliveries/meetingPoint';
-import { hideDelivery, showDelivery } from './hud/deliveryStatsHud';
+import { showDelivery, showWaiting } from './hud/deliveryStatsHud';
 import { cancelExternalRouting, startExternalRouting, updateMinimap } from './hud/minimap';
 import { showPoints } from './hud/pointsHud';
 import { updateLife } from './map/life';
@@ -80,11 +80,12 @@ async function startDelivery(): Promise<void> {
   playDelivered();
   playerPoints += MathUtils.randInt(10, 30);
   showPoints(playerPoints);
-  hideDelivery();
   isCurrentlyDelivering = false;
 
-  // 4. The next order comes after 15 to 40 seconds.
-  setTimeout(startDelivery, MathUtils.randFloat(15, 40) * 1000);
+  // 4. The next order comes after 15 to 20 seconds.
+  const waitingTime = MathUtils.randInt(15, 20);
+  showWaiting(waitingTime);
+  setTimeout(startDelivery, waitingTime * 1000);
 }
 
 startDelivery();

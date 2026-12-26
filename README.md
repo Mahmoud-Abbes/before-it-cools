@@ -72,7 +72,7 @@ The 3D city, the minimap and the road graph are all built from this text. Change
 | [person.ts](src/deliveries/person.ts) | The 3D model of the person, with or without a package. `setOpacity` makes them fade out |
 | [confetti.ts](src/deliveries/confetti.ts) | The celebration when an order is delivered |
 | **src/hud/** | |
-| [deliveryStatsHud.ts](src/hud/deliveryStatsHud.ts) | What to do now, at the top left: pick up or deliver |
+| [deliveryStatsHud.ts](src/hud/deliveryStatsHud.ts) | What to do now, at the top left: pick up, deliver, or wait for the next delivery |
 | [pointsHud.ts](src/hud/pointsHud.ts) | The points, next to the settings button. The number goes up one by one |
 | [minimap.ts](src/hud/minimap.ts) | The minimap and the big map (`M`): the city picture, the rider, the private routing (`startPrivateRouting`, `cancelPrivateRouting`) and the external routing (`startExternalRouting`, `cancelExternalRouting`) |
 | [mapOverlay.ts](src/hud/mapOverlay.ts) | **What is drawn on the maps**: the roads, the stores and the houses, the yellow path and the waypoint. It also makes the full graph (roads + doors) and finds the closest node to a point |
@@ -129,7 +129,7 @@ flowchart LR
   start -->|"4. wait until E is held"| meeting["meetingPoint.ts<br/>meetPersonAt()"]
   start -->|"5. delivered"| confetti["confetti.ts<br/>throwConfetti()"]
   start -->|"6. new total"| points["pointsHud.ts<br/>showPoints()"]
-  start -->|"7. again, after 15 to 40 seconds"| start
+  start -->|"7. again, after 15 to 20 seconds"| start
 ```
 
 Steps 2 to 4 are done twice: for the store, then for the house. The HUD files never calculate anything: `main.ts` keeps `playerPoints` and gives the value to `showPoints`.
@@ -179,7 +179,7 @@ A click on the big map starts a second loop, next to the game loop: the private 
 
 The external routing does the same with a purple path, but another file starts it: `startExternalRouting(playerPosition, destination)`. It returns a promise: `true` when the rider arrives, `false` when it is cancelled or replaced before, or when no road goes there. After the arrival, the waypoint stays until `cancelExternalRouting()` or a new request. The private and the external routing can be on the map together.
 
-The deliveries are also next to the game loop. `startDelivery` in `main.ts` makes a random delivery, starts the external routing to the store, and waits for `meetPersonAt`. After the pick up, it does the same with the house. Then it adds 10 to 30 points, and throws the confetti, and calls itself again after 15 to 40 seconds.
+The deliveries are also next to the game loop. `startDelivery` in `main.ts` makes a random delivery, starts the external routing to the store, and waits for `meetPersonAt`. After the pick up, it does the same with the house. Then it adds 10 to 30 points, and throws the confetti, and calls itself again after 15 to 20 seconds.
 
 Keys that do only one thing are handled by the file they belong to: `M` in `minimap.ts`, `O` in `settings.ts`, `E` in `meetingPoint.ts`, `C` in `camera.ts`, `R` in `player.ts` (and `camera.ts`, which goes back behind the rider).
 
