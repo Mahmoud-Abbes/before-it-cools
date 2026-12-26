@@ -159,6 +159,51 @@ body {
   font-size: 34px;
 }
 
+/* The sound button (top right of the panel): an invisible checkbox on top of the drawing. */
+#sound-button {
+  position: absolute;
+  top: 24px;
+  right: 36px;
+  width: 52px;
+  height: 52px;
+}
+
+#settings #sound-on {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+}
+
+#sound-button svg {
+  display: block;
+  fill: none;
+  stroke: #fff8ec;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Sound on: in color, without the crossed line. */
+#sound-on:checked + svg .speaker {
+  fill: #ff8a3d;
+  stroke: #ff8a3d;
+}
+
+#sound-on:checked + svg .waves {
+  stroke: #ffb84d;
+}
+
+#sound-on:checked + svg .crossed-line {
+  display: none;
+}
+
+#sound-on:focus-visible + svg {
+  outline: 3px solid #ffb84d;
+  border-radius: 10px;
+}
+
 #settings fieldset {
   margin-bottom: 12px;
   padding: 0;
