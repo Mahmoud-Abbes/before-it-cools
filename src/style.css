@@ -15,6 +15,7 @@ body {
 
 /* --- Loading screen --- */
 #loading {
+  z-index: 3; /* above everything, also the points and the settings */
   position: fixed;
   inset: 0;
   display: grid;
