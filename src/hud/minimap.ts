@@ -5,7 +5,7 @@ import { COLUMNS, isRoad, ROWS, TILE_SIZE, tiles } from '../map/layout';
 import type { PathResult } from '../map/pathDataTypes';
 import { shops } from '../map/shops';
 import { player } from '../player';
-import { allEdges, allNodes, drawMapOverlay, findClosestNode, type Point } from './mapOverlay';
+import { allEdges, allNodes, drawMapOverlay, findClosestNode, type MapDetails, type Point } from './mapOverlay';
 
 /**
  * THE MINIMAP
@@ -64,12 +64,12 @@ function isOnPrivateWaypoint({ x, z }: Point): boolean {
   return isOnFlag || findClosestNode(x, z) === waypoint;
 }
 
-/** The lines and the points of the graph are hidden: only the city, the path and the waypoint stay. */
-let areDetailsHidden = false;
+/** What the player wants to see on top of the city picture. */
+let mapDetails: MapDetails = 'all';
 
 /** Used by settings.ts. It only changes the drawing: the clicks and the routing still work. */
-export function hideMapDetails(isHidden: boolean): void {
-  areDetailsHidden = isHidden;
+export function setMapDetails(details: MapDetails): void {
+  mapDetails = details;
 }
 
 // --- The private routing: the player clicks on the map and follows the yellow path -----------------
@@ -225,7 +225,7 @@ export function updateMinimap(): void {
     flagColor: '#9b30ff',
   };
   const privateRoute = { waypoint, table: pathTable, pathColor: '#ffd400', pathWidth: 4, flagColor: '#e6007e' };
-  drawMapOverlay(pen, rotation, [externalRoute, privateRoute], areDetailsHidden);
+  drawMapOverlay(pen, rotation, [externalRoute, privateRoute], mapDetails);
   drawPlayer(x, z);
 }
 

@@ -5,7 +5,7 @@ import type { PathResult } from '../map/pathDataTypes';
 /**
  * THE MAP OVERLAY
  * What minimap.ts draws on top of the city picture, on the small map and on the big map:
- *   - the road graph: a line for each edge (the nodes are not drawn)
+ *   - the road graph: a line for each edge, and a black dot for each node
  *   - the doors: all the stores and the houses, each with a dashed line to its road node
  *   - the routes: the private one (yellow) and the external one (purple), each with its waypoint
  * All the positions come from location.data.ts, in meters.
@@ -20,6 +20,15 @@ export interface Point {
   x: number;
   z: number;
 }
+
+/**
+ * What to draw. The player chooses it in the settings:
+ *   - all: the full graph, with a black dot on each road node
+ *   - places: the same without the black dots, so only the stores and the houses have a circle
+ *   - nothing: no graph at all
+ * The routes are always drawn.
+ */
+export type MapDetails = 'all' | 'places' | 'nothing';
 
 /** One route to draw. `waypoint` and `table` (the answer of Dijkstra) are null when there is no routing. */
 export interface Route {
@@ -78,6 +87,7 @@ function dotsOn(points: readonly Point[], radius: number): Path2D {
 }
 
 const edgeLines = linesOf(getEdges());
+const roadDots = dotsOn(getNodes(), 1.5);
 const doorLines = linesOf(doorEdges);
 const doorDots = [
   { color: STORE_COLOR, dots: dotsOn(stores, 2) },
@@ -98,19 +108,20 @@ export function findClosestNode(x: number, z: number): MapNode {
 /**
  * The pen must already work in meters. `rotation` is the angle of the map, to keep the waypoint upright.
  * `routes` are drawn in the order of the list: the last one is on top.
- * `areDetailsHidden` hides the road lines, the dashed lines and the door circles.
+ * `details` is the choice of the player in the settings (see MapDetails).
  */
 export function drawMapOverlay(
   pen: CanvasRenderingContext2D,
   rotation: number,
   routes: Route[],
-  areDetailsHidden: boolean
+  details: MapDetails
 ): void {
   pen.save();
 
-  if (!areDetailsHidden) drawRoadLines(pen);
+  if (details !== 'nothing') drawRoadLines(pen);
+  if (details === 'all') drawRoadDots(pen);
   for (const route of routes) drawPath(pen, route);
-  if (!areDetailsHidden) drawDoors(pen);
+  if (details !== 'nothing') drawDoors(pen);
   for (const route of routes) drawWaypoint(pen, rotation, route);
   pen.restore();
 }
@@ -119,6 +130,12 @@ function drawRoadLines(pen: CanvasRenderingContext2D): void {
   pen.strokeStyle = GRAPH_COLOR;
   pen.lineWidth = 0.7;
   pen.stroke(edgeLines);
+}
+
+/** A black dot on each road node. */
+function drawRoadDots(pen: CanvasRenderingContext2D): void {
+  pen.fillStyle = GRAPH_COLOR;
+  pen.fill(roadDots);
 }
 
 /** The dashed lines, then the circles of the stores and the houses. */
