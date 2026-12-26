@@ -22,7 +22,7 @@ Then open the address shown in the terminal.
 | Mouse wheel | Zoom |
 | `C` | Camera back behind the rider |
 | `R` | Restart |
-| `M` | Open or close the big map |
+| `M` | Open or close the big map. `Esc` also closes it |
 | `O`, or the button at the top right | Open or close the settings. `Esc` also closes them |
 | Hold `E` in a purple circle | Pick up or deliver the order |
 | Click on the big map | Show the shortest path to this road, store or house, until you arrive. A new click replaces it, and a click on the same waypoint removes it |

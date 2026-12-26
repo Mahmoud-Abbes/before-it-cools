@@ -37,7 +37,9 @@ let isOpen = false;
 
 window.addEventListener('keydown', (event) => {
   // event.key is the letter on the key, so M works on AZERTY and QWERTY keyboards.
-  if (event.key.toLowerCase() !== 'm' || event.repeat) return;
+  const isMapKey = event.key.toLowerCase() === 'm' && !event.repeat;
+  const isClosingKey = event.key === 'Escape' && isOpen;
+  if (!isMapKey && !isClosingKey) return;
   isOpen = !isOpen;
   frame.classList.toggle('open', isOpen); // the size is changed in style.css
   playClick();
