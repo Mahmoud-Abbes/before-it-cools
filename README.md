@@ -25,7 +25,7 @@ Then open the address shown in the terminal.
 | `M` | Open or close the big map |
 | `O`, or the button at the top right | Open or close the settings |
 | Hold `E` in a purple circle | Pick up or deliver the order |
-| Click on the map | Show the shortest path to this road, store or house, until you arrive. A new click replaces it |
+| Click on the big map | Show the shortest path to this road, store or house, until you arrive. A new click replaces it, and a click on the same waypoint removes it |
 
 ## The main idea
 
@@ -168,7 +168,7 @@ sequenceDiagram
   end
 ```
 
-A click on the map starts a second loop, next to the game loop: the private routing in `minimap.ts`. At each frame, it finds the closest node to the rider and calls `dijkstra()`. The graph contains the roads and also the doors of the stores and the houses, so the path can go to a door. The yellow path is drawn from the table that Dijkstra returns. The loop stops when the rider arrives, when there is a new click, or when no road goes to the destination.
+A click on the big map starts a second loop, next to the game loop: the private routing in `minimap.ts`. At each frame, it finds the closest node to the rider and calls `dijkstra()`. The graph contains the roads and also the doors of the stores and the houses, so the path can go to a door. The yellow path is drawn from the table that Dijkstra returns. The loop stops when the rider arrives, when there is a new click (a click on the same waypoint only removes it), or when no road goes to the destination.
 
 The external routing does the same with a purple path, but another file starts it: `startExternalRouting(playerPosition, destination)`. It returns a promise: `true` when the rider arrives, `false` when it is cancelled or replaced before, or when no road goes there. After the arrival, the waypoint stays until `cancelExternalRouting()` or a new request. The private and the external routing can be on the map together.
 

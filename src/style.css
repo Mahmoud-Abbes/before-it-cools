@@ -226,5 +226,8 @@ body {
   width: 100%;
   height: 100%;
   display: block;
-  cursor: crosshair; /* the map can be clicked */
+}
+
+#minimap.open canvas {
+  cursor: crosshair; /* only the big map can be clicked */
 }
