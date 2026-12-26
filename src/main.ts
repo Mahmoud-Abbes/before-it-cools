@@ -13,6 +13,7 @@ import { showPoints } from './hud/pointsHud';
 import { updateLife } from './map/life';
 import { player, updatePlayer } from './player';
 import { moveSunTo, renderer, scene } from './scene';
+import { updateSmoke } from './smoke';
 import { playDelivered, playNewOrder, playPickup } from './sound';
 
 /**
@@ -28,6 +29,7 @@ renderer.setAnimationLoop(() => {
   const dt = Math.min(timer.getDelta(), 0.05);
 
   updatePlayer(dt); // 1. move the player
+  updateSmoke(dt);
   updateLife(dt); //   2. move the traffic, the gates, the clouds...
   updateMeetingPoint(dt); // 3. the person at the door: is the player holding E?
   updateConfetti(dt);

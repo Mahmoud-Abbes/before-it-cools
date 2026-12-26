@@ -36,6 +36,8 @@ export const player = {
   model,
   body,
   speed: 0,
+  /** True when the player gives gas. For the smoke. */
+  isAccelerating: false,
   /** Direction in radians. 0 looks south, Math.PI looks north. */
   heading: Math.PI,
 };
@@ -110,6 +112,7 @@ export function updatePlayer(dt: number): void {
 
   // Speed: accelerate or brake with the keys, or slow down slowly without them.
   const isBraking = forward * player.speed < 0;
+  player.isAccelerating = forward !== 0 && !isBraking;
   updateScooterSound(dt, Math.abs(player.speed) / MAX_SPEED, isBraking && Math.abs(player.speed) > 5);
   if (forward !== 0) {
     player.speed += forward * (isBraking ? BRAKING : ACCELERATION) * dt;

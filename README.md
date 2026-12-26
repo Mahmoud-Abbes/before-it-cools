@@ -47,6 +47,7 @@ The 3D city, the minimap and the road graph are all built from this text. Change
 | [src/scene.ts](src/scene.ts) | The 3D stage: scene, renderer, sun, sky, fog |
 | [src/player.ts](src/player.ts) | The rider: keyboard, collisions, movement |
 | [src/rider.ts](src/rider.ts) | The 3D model of the rider and the scooter |
+| [src/smoke.ts](src/smoke.ts) | The smoke of the exhaust pipe |
 | [src/sound.ts](src/sound.ts) | **All the sounds**: the engine, the bumps, the deliveries, the clicks. The other files only call its functions |
 | [src/shapes.ts](src/shapes.ts) | Helpers to build our own 3D models from boxes, balls and rods |
 | [src/camera.ts](src/camera.ts) | The camera that follows the rider |
@@ -99,8 +100,9 @@ flowchart BT
   pathTypes & queue["map/priorityQueue.ts"] --> dijkstra["map/dijkstra.ts"]
   dijkstra --> minimap
   city --> player & life & camera["camera.ts"]
-  player --> camera & life & minimap & main["main.ts"]
+  player --> camera & life & minimap & main["main.ts"] & smoke["smoke.ts"]
   camera --> minimap & main
+  smoke --> main
   life --> main
   minimap --> main & settings["hud/settings.ts"]
   settings --> main
