@@ -36,7 +36,8 @@ const ROAD_COLOR = '#f5f1e8';
 let isOpen = false;
 
 window.addEventListener('keydown', (event) => {
-  if (event.code !== 'KeyM' || event.repeat) return;
+  // event.key is the letter on the key, so M works on AZERTY and QWERTY keyboards.
+  if (event.key.toLowerCase() !== 'm' || event.repeat) return;
   isOpen = !isOpen;
   frame.classList.toggle('open', isOpen); // the size is changed in style.css
   playClick();
