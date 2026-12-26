@@ -5,6 +5,7 @@ import { COLUMNS, isRoad, ROWS, TILE_SIZE, tiles } from '../map/layout';
 import type { PathResult } from '../map/pathDataTypes';
 import { shops } from '../map/shops';
 import { player } from '../player';
+import { playClick, playWaypointAdded, playWaypointRemoved } from '../sound';
 import { allEdges, allNodes, drawMapOverlay, findClosestNode, type MapDetails, type Point } from './mapOverlay';
 
 /**
@@ -38,6 +39,7 @@ window.addEventListener('keydown', (event) => {
   if (event.code !== 'KeyM' || event.repeat) return;
   isOpen = !isOpen;
   frame.classList.toggle('open', isOpen); // the size is changed in style.css
+  playClick();
   if (isOpen) document.exitPointerLock(); // give the cursor back
 });
 
@@ -52,8 +54,13 @@ canvas.addEventListener('click', (event) => {
   const destination = { x: point.x, z: point.y }; // y on the canvas is z in the city
 
   // A click on the waypoint that is already there removes it.
-  if (isOnPrivateWaypoint(destination)) cancelPrivateRouting();
-  else startPrivateRouting(player.model.position, destination);
+  if (isOnPrivateWaypoint(destination)) {
+    cancelPrivateRouting();
+    playWaypointRemoved();
+  } else {
+    startPrivateRouting(player.model.position, destination);
+    playWaypointAdded();
+  }
 });
 
 /** True when the point is on the flag of the private routing, or when its closest node is the waypoint. */

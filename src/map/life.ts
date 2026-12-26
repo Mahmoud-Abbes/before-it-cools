@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { player } from '../player';
 import { scene } from '../scene';
+import { playBump } from '../sound';
 import { clouds, gates, hangingBoards, neonLights, roadHeightAt, villaGates, windmillFans } from './city';
 import { neighboursOf, nodes, type MapNode } from './graph';
 import { createModel } from './models';
@@ -116,6 +117,7 @@ function collideWithPlayer(car: THREE.Object3D, dt: number): void {
   // Riding straight into the car stops the scooter. Sliding along its side does not.
   const movesTo = new THREE.Vector3(Math.sin(player.heading), 0, Math.cos(player.heading)).multiplyScalar(Math.sign(player.speed));
   const impact = clamp(-movesTo.dot(push), 0, 1);
+  playBump(impact * Math.abs(player.speed));
   player.speed = damp(player.speed, 0, 12 * impact ** 2, dt);
 }
 

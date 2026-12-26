@@ -1,3 +1,5 @@
+import { playPoint } from '../sound';
+
 /**
  * THE POINTS HUD
  * The points of the player (top right, next to the settings), always visible.
@@ -16,5 +18,6 @@ export function showPoints(points: number): void {
     if (shownPoints === points) return window.clearInterval(timer);
     shownPoints += Math.sign(points - shownPoints); // +1, or -1 if the player loses points
     pointsText.textContent = String(shownPoints);
+    playPoint();
   }, TIME_PER_POINT);
 }

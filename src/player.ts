@@ -5,6 +5,7 @@ import { solids } from './map/city';
 import { findTile } from './map/layout';
 import { backWheel, frontWheel, riderModel, steering, WHEEL_RADIUS } from './rider';
 import { scene } from './scene';
+import { playBump, updateScooterSound } from './sound';
 
 /**
  * THE PLAYER
@@ -91,7 +92,12 @@ function moveBody(dt: number): void {
 
   const isGround = hit.normal.y > 0.5;
   if (isGround) verticalSpeed = 0;
-  else player.speed = THREE.MathUtils.damp(player.speed, 0, 6, dt); // rubbing against a wall slows down
+  else {
+    // How fast the player goes into the wall: 0 when they ride along it.
+    const intoWall = -(hit.normal.x * Math.sin(player.heading) + hit.normal.z * Math.cos(player.heading)) * player.speed;
+    playBump(intoWall);
+    player.speed = THREE.MathUtils.damp(player.speed, 0, 6, dt); // rubbing against a wall slows down
+  }
 }
 
 // --- 4. The movement: called once per frame by main.ts ---------------------------------------------
@@ -103,8 +109,9 @@ export function updatePlayer(dt: number): void {
   const turn = isPressed('KeyA', 'ArrowLeft') - isPressed('KeyD', 'ArrowRight'); // 1, 0 or -1
 
   // Speed: accelerate or brake with the keys, or slow down slowly without them.
+  const isBraking = forward * player.speed < 0;
+  updateScooterSound(dt, Math.abs(player.speed) / MAX_SPEED, isBraking && Math.abs(player.speed) > 5);
   if (forward !== 0) {
-    const isBraking = forward * player.speed < 0;
     player.speed += forward * (isBraking ? BRAKING : ACCELERATION) * dt;
     player.speed = clamp(player.speed, -MAX_REVERSE_SPEED, MAX_SPEED);
   } else {
