@@ -86,7 +86,7 @@ An arrow means "is used by": `player → camera` means that `camera.ts` imports 
 ```mermaid
 flowchart BT
   layout["map/layout.ts<br/>city plan"] --> shops["map/shops.ts"] & roads["map/graph.ts<br/>nodes + edges"] & city["map/city.ts"] & player["player.ts"] & minimap["hud/minimap.ts"]
-  shops --> city & minimap
+  shops --> city & minimap & signs & buildings
   shapes["shapes.ts"] --> rider["rider.ts"] & signs["map/signs.ts"] & buildings["map/shop-buildings.ts"] & villas["map/villas.ts"]
   signs --> buildings
   buildings & villas --> city
@@ -95,8 +95,9 @@ flowchart BT
   roads --> life
   layout & roads & shops & villas --> locations["map/location.data.ts<br/>data for the pathfinding"]
   locations --> overlay["hud/mapOverlay.ts<br/>graph, doors, path, waypoint"]
-  overlay --> minimap
-  roads --> pathTypes["map/pathDataTypes.ts<br/>types only"]
+  overlay --> minimap & settings
+  roads --> pathTypes["map/pathDataTypes.ts<br/>types only"] & overlay & minimap
+  pathTypes --> overlay & minimap
   pathTypes & queue["map/priorityQueue.ts"] --> dijkstra["map/dijkstra.ts"]
   dijkstra --> minimap
   city --> player & life & camera["camera.ts"]
@@ -108,7 +109,7 @@ flowchart BT
   settings --> main
   tips["hud/tips.ts"] --> main & settings
   deliveryTypes["deliveries/deliveryTypes.ts<br/>types only"] --> create["deliveries/createDelivery.ts<br/>random order"] & statsHud["hud/deliveryStatsHud.ts<br/>what to do now"] & main
-  shops & locations --> create
+  shops & locations --> create & deliveryTypes
   shapes --> person["deliveries/person.ts"]
   person & player & locations & layout --> meeting["deliveries/meetingPoint.ts<br/>person, circle, E"]
   create & meeting & confetti["deliveries/confetti.ts"] --> main
@@ -146,6 +147,7 @@ At each frame, [main.ts](src/main.ts) does this, always in the same order:
 sequenceDiagram
   participant main
   participant player
+  participant smoke
   participant life
   participant meetingPoint
   participant confetti
@@ -156,6 +158,8 @@ sequenceDiagram
   loop about 60 times per second
     main->>player: updatePlayer(dt)
     Note over player: reads the keys, moves, stops at walls
+    main->>smoke: updateSmoke(dt)
+    Note over smoke: reads player, adds puffs behind the scooter
     main->>life: updateLife(dt)
     Note over life: reads player, moves cars and gates
     main->>meetingPoint: updateMeetingPoint(dt)
