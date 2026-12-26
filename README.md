@@ -47,6 +47,8 @@ The 3D city, the minimap and the road graph are all built from this text. Change
 | [src/scene.ts](src/scene.ts) | The 3D stage: scene, renderer, sun, sky, fog |
 | [src/player.ts](src/player.ts) | The rider: keyboard, collisions, movement |
 | [src/rider.ts](src/rider.ts) | The 3D model of the rider and the scooter |
+| [src/smoke.ts](src/smoke.ts) | The smoke of the exhaust pipe |
+| [src/sound.ts](src/sound.ts) | **All the sounds**: the engine, the bumps, the deliveries, the clicks. The other files only call its functions |
 | [src/shapes.ts](src/shapes.ts) | Helpers to build our own 3D models from boxes, balls and rods |
 | [src/camera.ts](src/camera.ts) | The camera that follows the rider |
 | **src/map/** | |
@@ -74,17 +76,17 @@ The 3D city, the minimap and the road graph are all built from this text. Change
 | [pointsHud.ts](src/hud/pointsHud.ts) | The points, next to the settings button. The number goes up one by one |
 | [minimap.ts](src/hud/minimap.ts) | The minimap and the big map (`M`): the city picture, the rider, the private routing (`startPrivateRouting`, `cancelPrivateRouting`) and the external routing (`startExternalRouting`, `cancelExternalRouting`) |
 | [mapOverlay.ts](src/hud/mapOverlay.ts) | **What is drawn on the maps**: the roads, the stores and the houses, the yellow path and the waypoint. It also makes the full graph (roads + doors) and finds the closest node to a point |
-| [settings.ts](src/hud/settings.ts) | The settings (`O`): choose what the maps show: all nodes and edges, the same without the road nodes, or no graph (`setMapDetails` in `minimap.ts`), and the tips (`hideTips` in `tips.ts`) |
+| [settings.ts](src/hud/settings.ts) | The settings (`O`): choose what the maps show: all nodes and edges, the same without the road nodes, or no graph (`setMapDetails` in `minimap.ts`), the sound (`setSoundOn` in `sound.ts`), and the tips (`hideTips` in `tips.ts`) |
 | [tips.ts](src/hud/tips.ts) | The "click to look around" line, and `hideTips` |
 
 ## Who uses what
 
-An arrow means "is used by": `player → camera` means that `camera.ts` imports `player.ts`. To keep the picture readable, `scene.ts` is not drawn: almost every file uses it.
+An arrow means "is used by": `player → camera` means that `camera.ts` imports `player.ts`. To keep the picture readable, `scene.ts` is not drawn: almost every file uses it. `sound.ts` is not drawn either: it uses no other file, and it is used by `main.ts`, `player.ts`, `life.ts`, `meetingPoint.ts`, `minimap.ts`, `pointsHud.ts` and `settings.ts`.
 
 ```mermaid
 flowchart BT
   layout["map/layout.ts<br/>city plan"] --> shops["map/shops.ts"] & roads["map/graph.ts<br/>nodes + edges"] & city["map/city.ts"] & player["player.ts"] & minimap["hud/minimap.ts"]
-  shops --> city & minimap
+  shops --> city & minimap & signs & buildings
   shapes["shapes.ts"] --> rider["rider.ts"] & signs["map/signs.ts"] & buildings["map/shop-buildings.ts"] & villas["map/villas.ts"]
   signs --> buildings
   buildings & villas --> city
@@ -93,19 +95,21 @@ flowchart BT
   roads --> life
   layout & roads & shops & villas --> locations["map/location.data.ts<br/>data for the pathfinding"]
   locations --> overlay["hud/mapOverlay.ts<br/>graph, doors, path, waypoint"]
-  overlay --> minimap
-  roads --> pathTypes["map/pathDataTypes.ts<br/>types only"]
+  overlay --> minimap & settings
+  roads --> pathTypes["map/pathDataTypes.ts<br/>types only"] & overlay & minimap
+  pathTypes --> overlay & minimap
   pathTypes & queue["map/priorityQueue.ts"] --> dijkstra["map/dijkstra.ts"]
   dijkstra --> minimap
   city --> player & life & camera["camera.ts"]
-  player --> camera & life & minimap & main["main.ts"]
+  player --> camera & life & minimap & main["main.ts"] & smoke["smoke.ts"]
   camera --> minimap & main
+  smoke --> main
   life --> main
   minimap --> main & settings["hud/settings.ts"]
   settings --> main
   tips["hud/tips.ts"] --> main & settings
   deliveryTypes["deliveries/deliveryTypes.ts<br/>types only"] --> create["deliveries/createDelivery.ts<br/>random order"] & statsHud["hud/deliveryStatsHud.ts<br/>what to do now"] & main
-  shops & locations --> create
+  shops & locations --> create & deliveryTypes
   shapes --> person["deliveries/person.ts"]
   person & player & locations & layout --> meeting["deliveries/meetingPoint.ts<br/>person, circle, E"]
   create & meeting & confetti["deliveries/confetti.ts"] --> main
@@ -143,6 +147,7 @@ At each frame, [main.ts](src/main.ts) does this, always in the same order:
 sequenceDiagram
   participant main
   participant player
+  participant smoke
   participant life
   participant meetingPoint
   participant confetti
@@ -153,6 +158,8 @@ sequenceDiagram
   loop about 60 times per second
     main->>player: updatePlayer(dt)
     Note over player: reads the keys, moves, stops at walls
+    main->>smoke: updateSmoke(dt)
+    Note over smoke: reads player, adds puffs behind the scooter
     main->>life: updateLife(dt)
     Note over life: reads player, moves cars and gates
     main->>meetingPoint: updateMeetingPoint(dt)
@@ -190,6 +197,7 @@ Keys that do only one thing are handled by the file they belong to: `M` in `mini
 - **Add a shop:** put a new letter in `layout.ts`, then add the shop in `shops.ts` with `findTile('X')`. Its `look` chooses the building, the colors and the signs.
 - **Add a villa:** draw a rectangle of `v` in `layout.ts`, and put one `V` next to a road: this is the gate. The rectangle needs at least 2 rows and 3 columns.
 - **Add a 3D model:** put the `.glb` file in `public/models`, add its name to `MODEL_NAMES` in `models.ts`, then use `place()` in `city.ts`.
+- **Change a sound:** put an `.ogg` file in `public/sounds`, then use it in `sound.ts`. The volumes are there too.
 - **Make the scooter faster:** change the constants at the top of `player.ts`.
 - **Change the deliveries:** the points and the waiting time are in `startDelivery` in `main.ts`. The time to hold `E` and the size of the circle are at the top of `meetingPoint.ts`.
 - **Find a path:** call `dijkstra({ nodes: getNodes(), edges: getEdges() }, { currentLocation: store.nodeId, destinationLocation: house.nodeId })`, then follow the parents in the table, from the destination back to the start. The cost of an edge is `initialCost`, in meters.
@@ -201,3 +209,5 @@ The road is cut in places, and there is never more than one car in a place. Befo
 ## Credits
 
 The rider, the scooter, the shops, the signs, the villas and the logo are made in this project. The other 3D models are free (CC0): [KayKit City Builder Bits](https://github.com/KayKit-Game-Assets/KayKit-City-Builder-Bits-1.0) and [Medieval Hexagon Pack](https://github.com/KayKit-Game-Assets/KayKit-Medieval-Hexagon-Pack-1.0) by Kay Lousberg, and models from the [Starter Kits](https://github.com/KenneyNL) by Kenney.
+
+The files in `public/sounds` also come from the Starter Kits by Kenney (CC0). The tire sound is by [Landeplage](https://github.com/Landeplage) (CC0). The engine is a motorcycle recording from the [USC sound library](https://archive.org/details/SSE_Library_VEHICLES) (CC0), cut and softened. The bell, the victory and the points are made by our code.

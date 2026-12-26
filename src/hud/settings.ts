@@ -1,3 +1,4 @@
+import { playClick, setSoundOn } from '../sound';
 import type { MapDetails } from './mapOverlay';
 import { setMapDetails } from './minimap';
 import { hideTips } from './tips';
@@ -14,14 +15,17 @@ const panel = document.querySelector<HTMLElement>('#settings')!;
 
 function openOrClose(): void {
   panel.hidden = !panel.hidden;
+  playClick();
   if (!panel.hidden) document.exitPointerLock(); // give the cursor back
 }
 
 button.addEventListener('click', openOrClose);
 window.addEventListener('keydown', (event) => {
   if (event.code === 'KeyO' && !event.repeat) openOrClose();
-  if (event.code === 'Escape') panel.hidden = true;
+  if (event.code === 'Escape' && !panel.hidden) openOrClose();
 });
+
+panel.addEventListener('change', () => playClick()); // any switch or radio button
 
 /** Calls the function each time the player uses the switch. */
 function onSwitch(id: string, change: (isOn: boolean) => void): void {
@@ -39,4 +43,5 @@ function onChoice(name: string, change: (value: string) => void): void {
 // --- The settings --------------------------------------------------------------------------------
 
 onChoice('map-details', (value) => setMapDetails(value as MapDetails)); // the values are in index.html
+onSwitch('#sound-on', setSoundOn);
 onSwitch('#show-tips', (isOn) => hideTips(!isOn));

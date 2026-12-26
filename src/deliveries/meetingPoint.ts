@@ -3,6 +3,7 @@ import { rotationTowardsRoad, TILE_SIZE, tiles } from '../map/layout';
 import { getNodes, type MapLocation } from '../map/location.data';
 import { player } from '../player';
 import { scene } from '../scene';
+import { updateHoldSound } from '../sound';
 import { createPerson, setOpacity } from './person';
 
 /**
@@ -174,7 +175,11 @@ export function updateMeetingPoint(dt: number): void {
   const isInCircle = Math.hypot(x - meetingPoint.position.x, z - meetingPoint.position.z) < CIRCLE_RADIUS;
   const before = secondsHeld;
   secondsHeld = isInCircle && isHoldingE ? secondsHeld + dt : 0; // start again if the player stops too early
-  if (secondsHeld !== before) drawBadge(Math.min(secondsHeld / HOLD_TIME, 1));
+  if (secondsHeld !== before) {
+    const progress = Math.min(secondsHeld / HOLD_TIME, 1);
+    drawBadge(progress);
+    updateHoldSound(progress);
+  }
 
   if (secondsHeld >= HOLD_TIME) {
     isActive = false;

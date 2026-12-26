@@ -13,6 +13,8 @@ import { showPoints } from './hud/pointsHud';
 import { updateLife } from './map/life';
 import { player, updatePlayer } from './player';
 import { moveSunTo, renderer, scene } from './scene';
+import { updateSmoke } from './smoke';
+import { playDelivered, playNewOrder, playPickup } from './sound';
 
 /**
  * THE GAME LOOP
@@ -27,6 +29,7 @@ renderer.setAnimationLoop(() => {
   const dt = Math.min(timer.getDelta(), 0.05);
 
   updatePlayer(dt); // 1. move the player
+  updateSmoke(dt);
   updateLife(dt); //   2. move the traffic, the gates, the clouds...
   updateMeetingPoint(dt); // 3. the person at the door: is the player holding E?
   updateConfetti(dt);
@@ -55,12 +58,14 @@ async function startDelivery(): Promise<void> {
   if (isCurrentlyDelivering) return;
   const delivery = createDelivery();
   isCurrentlyDelivering = true;
+  playNewOrder();
 
   // 1. Go to the store and take the package.
   deliveryState = 'not_picked';
   showDelivery(delivery, deliveryState);
   startExternalRouting(player.model.position, delivery.storeLocation);
   await meetPersonAt(delivery.storeLocation, true);
+  playPickup();
   cancelExternalRouting();
 
   // 2. Go to the house and give it to the customer.
@@ -72,6 +77,7 @@ async function startDelivery(): Promise<void> {
 
   // 3. Celebrate, and win between 10 and 30 points.
   throwConfetti(player.model.position);
+  playDelivered();
   playerPoints += MathUtils.randInt(10, 30);
   showPoints(playerPoints);
   hideDelivery();
