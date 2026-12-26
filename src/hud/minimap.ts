@@ -5,7 +5,7 @@ import { COLUMNS, isRoad, ROWS, TILE_SIZE, tiles } from '../map/layout';
 import type { PathResult } from '../map/pathDataTypes';
 import { shops } from '../map/shops';
 import { player } from '../player';
-import { allEdges, allNodes, drawMapOverlay, findClosestNode, type Point } from './mapOverlay';
+import { allEdges, allNodes, drawMapOverlay, findClosestNode, type MapDetails, type Point } from './mapOverlay';
 
 /**
  * THE MINIMAP
@@ -44,19 +44,32 @@ window.addEventListener('keydown', (event) => {
 /** How the last frame changed meters into pixels: position, rotation and zoom of the map. */
 let metersToPixels = new DOMMatrix();
 
-// Click on the map: do the same change backwards, from pixels to meters, then start a routing to this point.
+// Click on the big map: do the same change backwards, from pixels to meters, then start a routing to this point.
 canvas.addEventListener('click', (event) => {
+  if (!isOpen) return; // the small map is only for looking
   const pixel = new DOMPoint(event.offsetX * window.devicePixelRatio, event.offsetY * window.devicePixelRatio);
   const point = metersToPixels.inverse().transformPoint(pixel);
-  startPrivateRouting(player.model.position, { x: point.x, z: point.y }); // y on the canvas is z in the city
+  const destination = { x: point.x, z: point.y }; // y on the canvas is z in the city
+
+  // A click on the waypoint that is already there removes it.
+  if (isOnPrivateWaypoint(destination)) cancelPrivateRouting();
+  else startPrivateRouting(player.model.position, destination);
 });
 
-/** The lines and the points of the graph are hidden: only the city, the path and the waypoint stay. */
-let areDetailsHidden = false;
+/** True when the point is on the flag of the private routing, or when its closest node is the waypoint. */
+function isOnPrivateWaypoint({ x, z }: Point): boolean {
+  if (!waypoint) return false;
+  // The flag is drawn above its node: 10 meters wide and 16 meters high (see drawWaypoint in mapOverlay.ts).
+  const isOnFlag = x > waypoint.x - 2 && x < waypoint.x + 10 && z > waypoint.z - 16 && z < waypoint.z;
+  return isOnFlag || findClosestNode(x, z) === waypoint;
+}
+
+/** What the player wants to see on top of the city picture. */
+let mapDetails: MapDetails = 'all';
 
 /** Used by settings.ts. It only changes the drawing: the clicks and the routing still work. */
-export function hideMapDetails(isHidden: boolean): void {
-  areDetailsHidden = isHidden;
+export function setMapDetails(details: MapDetails): void {
+  mapDetails = details;
 }
 
 // --- The private routing: the player clicks on the map and follows the yellow path -----------------
@@ -212,7 +225,7 @@ export function updateMinimap(): void {
     flagColor: '#9b30ff',
   };
   const privateRoute = { waypoint, table: pathTable, pathColor: '#ffd400', pathWidth: 4, flagColor: '#e6007e' };
-  drawMapOverlay(pen, rotation, [externalRoute, privateRoute], areDetailsHidden);
+  drawMapOverlay(pen, rotation, [externalRoute, privateRoute], mapDetails);
   drawPlayer(x, z);
 }
 

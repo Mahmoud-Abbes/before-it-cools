@@ -25,7 +25,12 @@
     </div>
     <div id="settings" hidden>
       <h2>Settings</h2>
-      <label><input id="show-map-details" type="checkbox" checked /> Show the lines and points on the map</label>
+      <fieldset>
+        <legend>Minimap preferences</legend>
+        <label><input name="map-details" type="radio" value="all" checked /> Show all nodes and edges</label>
+        <label><input name="map-details" type="radio" value="places" /> Show store &amp; house nodes &amp; route only</label>
+        <label><input name="map-details" type="radio" value="nothing" /> Show nothing</label>
+      </fieldset>
       <label><input id="show-tips" type="checkbox" checked /> Show the tips</label>
     </div>
 
